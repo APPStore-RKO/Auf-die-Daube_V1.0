@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e14">
+<meta name="description" content="Stocksport-Spiel für das Handy: gegen den Computer, zu zweit oder im Turnier.">
+<meta property="og:title" content="Auf die Daube">
+<meta property="og:description" content="Stocksport-Spiel für das Handy: gegen den Computer, zu zweit oder im Turnier.">
+<meta property="og:type" content="website">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Auf die Daube">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<!--INHALT-ANFANG-->
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Auf die Daube FUN PRO V2.0</title>
+<style>
+/* Aufbau: eine Handy-Bildschirmseite, Bahn als Vollbild-Canvas, Anzeigetafel oben,
+   Wertungsblatt (Kehre 1-6, Su.) als wiederkehrendes Element. Ein dunkler Look
+   (Flutlicht am Abend), Farben und Schriften wie in der Turnierverwaltung. */
+:root {
+  --bg: #0a0e14;
+  --panel: #131b24;
+  --panel-hi: #1c2836;
+  --line: rgba(255,255,255,.14);
+  --text: #eef2f6;
+  --dim: #9aa7b6;
+  --accent: #33c5ff;
+  --gold: #e8b923;
+  --rot: #e4453f;
+  --gruen: #35b56d;
+  --display: "Space Grotesk", "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --body: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --gl: max(16px, env(safe-area-inset-left, 0px));
+  --gr: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--text); font: 16px/1.45 var(--body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#app { position: relative; height: 100%; max-width: 540px; margin: 0 auto; overflow: hidden; }
+#bahn { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+button { font: 600 16px/1.2 var(--body); color: var(--text); background: var(--panel-hi); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.haupt { background: var(--accent); color: #04131c; border-color: transparent; }
+button.leise { background: transparent; }
+
+/* ---------- Anzeigetafel ---------- */
+#hud { position: absolute; inset: 0 0 auto; padding: 8px var(--gr) 0 var(--gl); pointer-events: none; }
+.tafel { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); background: rgba(10,14,20,.86); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tseite { padding: 8px 10px; min-width: 0; border-bottom: 3px solid transparent; }
+.tseite.r { text-align: right; }
+.tseite.dran.t0 { border-bottom-color: var(--rot); }
+.tseite.dran.t1 { border-bottom-color: var(--gruen); }
+.tname { font: 600 13px/1.2 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
+.dran .tname { color: var(--text); }
+.tzeile { display: flex; align-items: center; gap: 8px; }
+.tseite.r .tzeile, .tseite.r .trest { flex-direction: row-reverse; }
+.trest { display: flex; align-items: center; gap: 7px; margin-top: 3px; }
+.trest b { font: 600 13px/1 var(--body); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--dim); }
+.dran .trest b { color: var(--text); }
+.live { font: 600 15px/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.tsumme { font: 700 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.stoecke { display: flex; gap: 4px; }
+.stoecke i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; }
+.t0 .stoecke i { border-color: var(--rot); background: var(--rot); }
+.t1 .stoecke i { border-color: var(--gruen); background: var(--gruen); }
+.stoecke i.weg { background: transparent !important; opacity: .45; }
+.tmitte { padding: 8px 12px; text-align: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.tmitte b { display: block; font: 700 17px/1.15 var(--display); font-variant-numeric: tabular-nums; }
+.tmitte span { font-size: 12px; color: var(--dim); }
+#meldung { position: absolute; left: var(--gl); right: var(--gr); bottom: 136px; text-align: center; pointer-events: none; }
+#meldung span { display: inline-block; padding: 9px 16px; border-radius: 10px; background: rgba(10,14,20,.88); border: 1px solid var(--line); font: 600 17px/1.3 var(--display); text-wrap: balance; opacity: 0; transition: opacity .2s; }
+#meldung.an span { opacity: 1; }
+
+#leiste { position: absolute; inset: auto 0 0; padding: 0 var(--gr) 12px var(--gl); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: stretch; }
+#plattenWahl { flex: 1 0 100%; }
+#plattenWahl button { min-height: 40px; font-size: 15px; }
+.pl { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #cfd6dd; margin-right: 7px; vertical-align: -1px; }
+.wahl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1; background: rgba(10,14,20,.86); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; min-width: 0; }
+.wahl button { border: 0; background: transparent; border-radius: 9px; padding: 6px 4px; min-height: 46px; line-height: 1.15; }
+.wahl button small { display: block; font-weight: 400; font-size: 12px; color: var(--dim); }
+.wahl button[aria-pressed="true"] { background: var(--panel-hi); box-shadow: inset 0 0 0 2px var(--accent); }
+#leiste > button { background: rgba(10,14,20,.86); padding: 0 14px; border-radius: 12px; }
+
+/* ---------- Seiten und Dialoge ---------- */
+.seite { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-left: var(--gl); padding-right: var(--gr); padding-block: 20px; background: rgba(8,12,18,.93); }
+.seite > .innen { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
+#menue { background: linear-gradient(to bottom, rgba(8,12,18,.15) 0, rgba(8,12,18,.1) 38%, rgba(8,12,18,.95) 56%); }
+#menue .innen { justify-content: flex-end; gap: 14px; }
+h1 { margin: 0; font: 700 clamp(44px, 15vw, 68px)/.95 var(--display); letter-spacing: -.03em; text-wrap: balance; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+h1 em { font-style: normal; color: var(--gold); }
+h2 { margin: 0; font: 700 26px/1.15 var(--display); text-wrap: balance; }
+h3 { margin: 0 0 4px; font: 700 17px/1.2 var(--display); }
+p { margin: 0; }
+.dim { color: var(--dim); font-size: 15px; }
+.knoepfe { display: flex; flex-direction: column; gap: 10px; }
+.reihe { display: flex; gap: 10px; flex-wrap: wrap; }
+.reihe > * { flex: 1 1 0; }
+.feld { display: flex; flex-direction: column; gap: 6px; }
+.feld > label, .feld > .lbl { font-size: 14px; color: var(--dim); }
+.feld .wahl { background: var(--panel); flex: none; }
+input[type="text"] { font: 500 17px var(--body); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 48px; width: 100%; -webkit-user-select: text; user-select: text; }
+.dialog { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 0 var(--gr) 12px var(--gl); background: linear-gradient(to bottom, transparent 45%, rgba(8,12,18,.75)); }
+.dialog > div { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 14px; max-height: 92%; overflow-y: auto; }
+.gross { font: 700 46px/1 var(--display); font-variant-numeric: tabular-nums; text-align: center; }
+
+.rolle { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+th { font-size: 12.5px; font-weight: 600; color: var(--dim); }
+td.n, th.n { text-align: left; }
+@media (max-width: 360px) { th, td { padding: 8px 3px; font-size: 13.5px; } th { font-size: 11.5px; } }
+tr.ich td { background: rgba(51,197,255,.13); }
+.blatt { background: #f3f6f8; color: #14202b; border-radius: 8px; table-layout: fixed; }
+.blatt th, .blatt td { border: 1px solid #a9b6c2; color: #14202b; padding: 7px 2px; }
+.blatt td { font: 700 18px var(--display); }
+.blatt .n { width: 33%; padding-left: 8px; font: 600 13.5px/1.2 var(--body); overflow: hidden; text-overflow: ellipsis; }
+.blatt .su { background: #dde5ec; }
+.blatt .neu { background: #ffe9a3; }
+.punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.p0 { background: var(--rot); } .p1 { background: var(--gruen); }
+.spielliste td { font-size: 15px; }
+/* Querformat: PC, Tablet oder Bildschirm in der Halle */
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) {
+  #app { max-width: none; }
+  .tafel { max-width: 760px; margin: 0 auto; }
+  #leiste { max-width: 760px; margin: 0 auto; flex-wrap: nowrap; }
+  #plattenWahl { flex: 1 1 0; }
+  #meldung { bottom: 88px; }
+  .seite > .innen { max-width: 600px; margin: 0 auto; }
+  #menue { background: linear-gradient(to right, rgba(8,12,18,.95) 0, rgba(8,12,18,.88) 30%, rgba(8,12,18,0) 58%); }
+  #menue .innen { max-width: 400px; margin: 0 0 0 max(0px, 4vw); justify-content: center; }
+  h1 { font-size: clamp(44px, 10vh, 84px); }
+  .dialog { align-items: center; justify-content: flex-end; padding-top: 12px; background: none; }
+  .dialog > div { width: min(460px, 46%); }
+}
+@media (max-height: 520px) { #menue .innen { gap: 8px; } #menue .knoepfe { gap: 6px; } #menue button { padding: 8px 12px; min-height: 44px; } }
+ul.regeln { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+#menue .innen{overflow:auto;justify-content:flex-start;padding-top:24px;padding-bottom:24px} #menue .knoepfe{gap:7px} #menue .knoepfe button{min-height:38px;padding:8px} #leiste{max-width:1100px} #saveWarn[hidden]{display:none} </style>
+
+<div id="app">
+  <canvas id="bahn" aria-label="Stockbahn"></canvas>
+
+  <div id="hud" hidden>
+    <div class="tafel">
+      <div class="tseite t0" id="s0"><div class="tname" id="n0"></div><div class="tzeile"><span class="tsumme" id="p0">0</span><span class="live" id="l0"></span></div><div class="trest"><span class="stoecke" id="r0"></span><b id="z0"></b></div></div>
+      <div class="tmitte"><b id="hKehre"></b><span id="hEis"></span></div>
+      <div class="tseite t1 r" id="s1"><div class="tname" id="n1"></div><div class="tzeile"><span class="tsumme" id="p1">0</span><span class="live" id="l1"></span></div><div class="trest"><span class="stoecke" id="r1"></span><b id="z1"></b></div></div>
+    </div>
+  </div>
+  <div id="meldung" role="status"><span></span></div>
+  <div id="leiste" hidden>
+    <div class="wahl" id="plattenWahl" aria-label="Laufplatte">
+      <button data-p="schnell" aria-pressed="false"><i class="pl" style="background:#e8b923"></i>schnell</button>
+      <button data-p="mittel" aria-pressed="true"><i class="pl" style="background:#2f6fd0"></i>mittel</button>
+      <button data-p="langsam" aria-pressed="false"><i class="pl" style="background:#15181c"></i>langsam</button>
+    </div>
+    <div class="wahl" id="artWahl">
+      <button id="artMass" aria-pressed="true">Maß<small>hinlegen</small></button>
+      <button id="artStoss" aria-pressed="false">Schuss<small>wegschießen</small></button>
+    </div>
+    <button id="btnView">2D / Perspektive</button><button id="btnZoom">Zielfeld</button><button id="btnPause" aria-label="Spiel anhalten">Pause</button>
+  </div>
+
+  <section class="seite" id="menue"><div class="innen">
+    <h1>Auf die <em>Daube</em></h1>
+    <div class="feld"><div class="wahl" data-einst="ort"><button data-w="halle">Stockhalle<small>Asphalt</small></button><button data-w="eis">Eisbahn<small>Eisstock</small></button></div></div>
+    <div class="knoepfe">
+      <button class="haupt" id="mKi">Gegen den Computer spielen</button>
+      <button id="mZwei">Zu zweit am PC / Handy</button>
+      <button id="mTurnier">Turnier</button><button id="mTraining">Einzeltraining</button><button id="mChallenge">20 Challenges</button><button id="mStats">Statistik / Bestenliste</button><button id="mResume" hidden>Spiel fortsetzen</button><div class="reihe"><button id="mExport">Sicherung exportieren</button><button id="mImport">Importieren</button></div><small>FUN PRO V2.0</small>
+      <div class="reihe"><button class="leise" id="mEinst">Einstellungen</button><button class="leise" id="mRegeln">Regeln</button><button class="leise" id="mVoll">Vollbild</button></div>
+    </div>
+  </div></section>
+
+  <section class="seite" id="einst" hidden><div class="innen">
+    <h2>Einstellungen</h2>
+    <div class="feld"><label for="eName">Name deiner Mannschaft</label><input type="text" id="eName" maxlength="18" autocomplete="off"></div>
+    <div class="feld"><label for="eName2">Gegner beim Spiel zu zweit</label><input type="text" id="eName2" maxlength="18" autocomplete="off"></div>
+    <div class="feld"><span class="lbl">Stärke des Computers</span><div class="wahl" data-einst="stufe"><button data-w="leicht">Leicht</button><button data-w="hobby">Hobby</button><button data-w="mittel">Verein</button><button data-w="schwer">Profi</button><button data-w="meister">Meister</button></div></div>
+    <div class="feld"><span class="lbl">Kehren je Spiel (BÖE-Turnier immer 6)</span><div class="wahl" data-einst="kehren"><button data-w="2">2</button><button data-w="4">4</button><button data-w="6">6</button></div></div>
+    <div class="feld"><span class="lbl">Stockpunkte je Kehre</span><div class="wahl" data-einst="zaehl"><button data-w="eins">1 je Stock<small>1, 2, 3 oder 4</small></button><button data-w="ifi">3 + 2 je Stock<small>3, 5, 7 oder 9</small></button></div></div>
+    <div class="feld"><span class="lbl">Zielhilfe</span><div class="wahl" data-einst="hilfe"><button data-w="an">Auslaufpunkt zeigen</button><button data-w="aus">Nur Richtung</button></div></div>
+    <div class="feld"><span class="lbl">Ton</span><div class="wahl" data-einst="ton"><button data-w="an">Ein</button><button data-w="aus">Aus</button></div></div>
+    <div class="knoepfe"><button class="haupt" id="eZu">Fertig</button></div>
+  </div></section>
+
+  <section class="seite" id="regeln" hidden><div class="innen">
+    <h2>Regeln</h2>
+    <div><h3>Steuerung</h3><ul class="regeln">
+      <li>Finger oder Maus auf der Bahn drücken und nach unten ziehen. Je weiter, desto länger läuft der Stock.</li>
+      <li>Nach links ziehen zielt nach rechts und umgekehrt, wie bei einer Schleuder.</li>
+      <li>Die Hand schwankt leicht. Im richtigen Moment loslassen.</li>
+      <li><b>Maß</b> legt den Stock zur Daube, <b>Schuss</b> räumt gegnerische Stöcke weg.</li>
+      <li><b>Platte</b> vor jedem Schuss wählbar: langsam lässt sich in der Länge gut dosieren und bleibt bei Treffern eher liegen, schnell läuft gerader und trifft härter. Die Zielhilfe rechnet die Platte mit.</li>
+      <li>Tippen auf die kleine Karte zeigt das Zielfeld groß. Während der Stock läuft: Finger halten spult vor.</li>
+      <li>Asphalt und Eis sind von Spiel zu Spiel schneller oder langsamer. Die Zielhilfe berücksichtigt den aktuellen Boden.</li></ul></div>
+    <div><h3>Eine Kehre</h3><ul class="regeln">
+      <li>Vier Stöcke je Mannschaft. Das Anspiel wechselt von Kehre zu Kehre.</li>
+      <li>Wer nicht die Bestlage hat, schießt nach, bis er sie hat oder keine Stöcke mehr übrig sind.</li>
+      <li>Gültig ist ein Stock, der das Zielfeld (3 × 6 m) zumindest auf der Linie berührt. Verlässt er die Bahn seitlich oder hinten, ist er aus.</li>
+      <li>Verlässt die Daube das Zielfeld, kommt sie zurück auf das Mittelkreuz.</li></ul></div>
+    <div><h3>Stockpunkte</h3><ul class="regeln">
+      <li>Jeder Stock, der näher an der Daube liegt als der beste gegnerische, bekommt 1 Stockpunkt.</li>
+      <li>Der gestrichelte Messkreis geht durch den besten gegnerischen Stock. Was mit der Stockmitte innerhalb liegt, zählt und ist nummeriert.</li>
+      <li>Neben der Summe steht oben laufend, was die Kehre im Moment zählen würde, z. B. +2.</li>
+      <li>Auf Wunsch zählt der beste Stock 3, jeder weitere 2 (Einstellungen).</li></ul></div>
+    <div><h3>Spiel und Turnier</h3><ul class="regeln">
+      <li>Ein Spiel hat 6 Kehren. Sieg 2 Punkte, Unentschieden 1, Niederlage 0. Es gibt keine Verlängerung.</li>
+      <li>Jeder gegen jeden nach IER Abb. 19. Bei ungerader Anzahl setzt in jeder Runde eine Mannschaft aus.</li>
+      <li>Reihung nach IER Regel 455: Punkte, Differenz, eigene Stockpunkte, direkter Vergleich, Los.</li></ul></div>
+    <div class="knoepfe"><button class="haupt" id="rZu">Zurück</button></div>
+  </div></section>
+
+  <div id="saveWarn" hidden style="position:absolute;top:0;z-index:99;background:#a22;padding:8px">Speicherung nicht verfügbar – bitte Sicherung exportieren.</div><section class="seite" id="extras" hidden><div class="innen" id="extraInhalt"></div></section><section class="seite" id="turnier" hidden><div class="innen" id="turnierInhalt"></div></section>
+
+  <div class="dialog" id="blattDialog" hidden><div id="blattInhalt"></div></div>
+  <div class="dialog" id="pauseDialog" hidden><div>
+    <h2>Pause</h2>
+    <p class="dim">Du kannst den letzten abgeschlossenen Schuss speichern und später fortsetzen.</p>
+    <div class="knoepfe"><button class="haupt" id="pWeiter">Weiterspielen</button><button id="pSpeichern">Speichern und Menü</button><button id="pEnde">Spiel abbrechen</button></div>
+  </div></div>
+</div>
+
+<script>
+'use strict';
+// ============================================================
+// 1. REGLEMENT - übernommen aus turnier.js der Stocksport
+//    Turnierverwaltung V1.5 (gleiche Funktionsnamen).
+// ============================================================
+const TV_BOE = { mannschaften: 9, bahnen: 4, kehren: 6 };
+const TV_KEHREN_STANDARD = 6;
+
+// Spielplan nach IER Abb. 19 (ungerade Mannschaftszahl, (N-1)/2 Bahnen)
+function tvSpielplanIfi(teams) {
+    const n = teams.length, m = (n - 1) / 2;
+    const nr = v => ((v - 1) % n + n) % n;
+    const spiele = [];
+    for (let r = 1; r <= n; r++) {
+        const p = n + 1 - r;
+        for (let k = 1; k <= m; k++) {
+            const a = teams[nr(p + k)], b = teams[nr(p - k)];
+            const [anspiel, gegner] = k % 2 === 1 ? [a, b] : [b, a];
+            spiele.push({ runde: r, durchgang: 1, bahn: k, teamA: anspiel.id, teamB: gegner.id, anstossSeite: 'A' });
+        }
+    }
+    return spiele;
+}
+// Sieg 2 Punkte, Unentschieden 1 Punkt, Niederlage 0 Punkte
+function tvBerechneErgebnis(stockA, stockB) {
+    if (stockA === '' || stockB === '' || stockA === null || stockB === null) return null;
+    stockA = Number(stockA); stockB = Number(stockB);
+    if (!Number.isFinite(stockA) || !Number.isFinite(stockB) ||
+        !Number.isInteger(stockA) || !Number.isInteger(stockB) ||
+        stockA < 0 || stockB < 0) return null;
+    if (stockA > stockB) return { punkteA: 2, punkteB: 0, statusA: 'sieg', statusB: 'niederlage' };
+    if (stockA < stockB) return { punkteA: 0, punkteB: 2, statusA: 'niederlage', statusB: 'sieg' };
+    return { punkteA: 1, punkteB: 1, statusA: 'unentschieden', statusB: 'unentschieden' };
+}
+function tvQuotient(eigen, fremd) {
+    if (!fremd) return eigen > 0 ? Infinity : 0;
+    return eigen / fremd;
+}
+function tvVergleicheZahl(a, b) {
+    if (a === b) return 0;
+    return b > a ? 1 : -1;
+}
+function tvSortiereTabelle(liste, spielplan, ergebnisse, modus) {
+    const grund = (a, b) => (b.punkte - a.punkte)
+        || (modus === 'quotient' ? tvVergleicheZahl(a.quotient, b.quotient) : 0)
+        || (b.diff - a.diff)
+        || (b.stockEigen - a.stockEigen);
+    liste.sort(grund);
+    const ergebnis = [];
+    for (let i = 0; i < liste.length;) {
+        let j = i + 1;
+        while (j < liste.length && grund(liste[i], liste[j]) === 0) j++;
+        let block = liste.slice(i, j);
+        if (block.length > 1 && liste[i].spiele > 0) {
+            const ids = new Set(block.map(s => s.id));
+            const mini = {};
+            block.forEach(s => { mini[s.id] = { p: 0, d: 0 }; });
+            (spielplan || []).forEach(sp => {
+                const e = (ergebnisse || {})[sp.id];
+                if (!e || e.punkteA === undefined || !ids.has(sp.teamA) || !ids.has(sp.teamB)) return;
+                mini[sp.teamA].p += e.punkteA; mini[sp.teamB].p += e.punkteB;
+                const d = (Number(e.stockA) || 0) - (Number(e.stockB) || 0);
+                mini[sp.teamA].d += d; mini[sp.teamB].d -= d;
+            });
+            block.sort((a, b) => (mini[b.id].p - mini[a.id].p) || (mini[b.id].d - mini[a.id].d));
+            block.forEach((s, k) => {
+                const vorher = block[k - 1], nachher = block[k + 1];
+                const gleich = x => x && mini[x.id].p === mini[s.id].p && mini[x.id].d === mini[s.id].d;
+                s.direkt = true;
+                s.los = gleich(vorher) || gleich(nachher);
+            });
+        }
+        ergebnis.push(...block);
+        i = j;
+    }
+    return ergebnis;
+}
+// ohne Spielabbruch und Strafpunkte - die gibt es im Spiel nicht
+function tvBerechneTabelle(daten) {
+    const stats = {};
+    daten.mannschaften.forEach(team => {
+        stats[team.id] = { id: team.id, name: team.name, punkte: 0, punkteGegen: 0, stockEigen: 0, stockFremd: 0,
+                           spiele: 0, siege: 0, unentschieden: 0, niederlagen: 0 };
+    });
+    daten.spielplan.forEach(spiel => {
+        const erg = daten.ergebnisse[spiel.id];
+        if (!erg || erg.punkteA === undefined) return;
+        [[spiel.teamA, erg.punkteA, erg.punkteB, erg.stockA, erg.stockB], [spiel.teamB, erg.punkteB, erg.punkteA, erg.stockB, erg.stockA]]
+            .forEach(([id, p, pg, se, sf]) => {
+                const s = stats[id]; if (!s) return;
+                s.punkte += p; s.punkteGegen += pg;
+                s.stockEigen += Number(se) || 0; s.stockFremd += Number(sf) || 0;
+                s.spiele += 1;
+                if (p === 2) s.siege++; else if (p === 1) s.unentschieden++; else s.niederlagen++;
+            });
+    });
+    const liste = Object.values(stats).map(s => ({
+        ...s, diff: s.stockEigen - s.stockFremd, quotient: tvQuotient(s.stockEigen, s.stockFremd)
+    }));
+    const sorted=tvSortiereTabelle(liste, daten.spielplan, daten.ergebnisse, 'differenz'); if(daten.runde>daten.runden && daten.losfolge){for(let i=0;i<sorted.length;){let j=i+1; while(j<sorted.length && sorted[j].los && sorted[i].los && sorted[j].punkte===sorted[i].punkte && sorted[j].diff===sorted[i].diff && sorted[j].stockEigen===sorted[i].stockEigen) j++; if(j>i+1) sorted.splice(i,j-i,...sorted.slice(i,j).sort((a,b)=>daten.losfolge.indexOf(a.id)-daten.losfolge.indexOf(b.id))); i=j;}} return sorted;
+}
+
+// ============================================================
+// 2. KEHRE - Bestlage und Stockpunkte
+// ============================================================
+// Maße in Metern: x quer (0 = Mitte), z in Spielrichtung (0 = Abspiel)
+const FELD = { halb: 1.5, vorne: 21.5, hinten: 27.5, kreuz: 24.5 };
+const R_STOCK = 0.137, R_DAUBE = 0.06, STOECKE = 4, EPS = 0.0005;
+
+const daubeVon = k => k.find(b => b.typ === 'daube');
+const gueltige = k => k.filter(b => b.typ === 'stock' && !b.aus && imFeld(b));
+function imFeld(b) {
+    return Math.abs(b.x) <= FELD.halb + b.r && b.z >= FELD.vorne - b.r && b.z <= FELD.hinten + b.r;
+}
+function abstaende(k) {
+    const d = daubeVon(k);
+    return gueltige(k).map(b => ({ b, team: b.team, d: Math.hypot(b.x - d.x, b.z - d.z) })).sort((p, q) => p.d - q.d);
+}
+// Mannschaft, deren Stock am nächsten liegt; null = kein Stock oder Gleichstand
+function bestLage(k) {
+    const a = abstaende(k);
+    if (!a.length) return null;
+    const g = a.find(x => x.team !== a[0].team);
+    if (g && g.d - a[0].d < EPS) return null;
+    return a[0];
+}
+// Stockpunkte der Kehre: [Team 0, Team 1]
+function stockpunkte(k, zaehl) {
+    const lage = bestLage(k);
+    if (!lage) return [0, 0];
+    const n = zaehlende(k).length;
+    const p = zaehl === 'ifi' ? 1 + 2 * n : n;
+    return lage.team === 0 ? [p, 0] : [0, p];
+}
+function zaehlende(k) {
+    const lage = bestLage(k);
+    if (!lage) return [];
+    const a = abstaende(k), g = a.find(x => x.team !== lage.team);
+    return a.filter(x => x.team === lage.team && (!g || g.d - x.d >= EPS));
+}
+// Wer schießt als Nächstes? null = Kehre zu Ende
+function naechstesTeam(k, rest, letztes, anspiel) {
+    if (!rest[0] && !rest[1]) return null;
+    let dran = anspiel;
+    if (letztes !== null) {
+        const lage = bestLage(k);
+        dran = lage ? 1 - lage.team : letztes;
+    }
+    return rest[dran] ? dran : 1 - dran;
+}
+
+// ============================================================
+// 3. PHYSIK
+// ============================================================
+// a = Bremsung m/s², tempo = Ablauf am Bildschirm (1 = Echtzeit), daube = Bremsung der Daube, e = Stoßhärte, vf = Schuss gleich weit wie am Eis
+const ORTE = {
+    eis: { a: 1.3, tempo: 1.5, daube: 2.2, e: 0.82, vf: 1, ton: 420, boden: 'Eis', feld: '#e9f5fc', bahn: '#dcedf7', linie: '#b3313a', kreuz: '#2d6ea3', zielM: '#0b7fb5', zielS: '#c22f2f', pfeil: '#0b2b40' },
+    halle: { a: 1.5, tempo: 1, daube: 2.6, e: 0.78, vf: Math.sqrt(1.5 / 1.3), ton: 900, boden: 'Boden', feld: '#878d92', bahn: '#777d83', linie: '#f4f6f7', kreuz: '#f4f6f7', zielM: '#9be4ff', zielS: '#ff8f80', pfeil: '#ffffff' }
+};
+const BODENARTEN = [['schnell', 0.954], ['normal', 1], ['langsam', 1.046]];
+let ORT = ORTE.halle;
+// Laufplatten: f = Bremsfaktor, dw/ds = Schwanken der Richtung und der Länge.
+// Langsame Platte: Länge gut dosierbar, braucht mehr Kraft (Richtung schwankt mehr),
+// bleibt bei Treffern eher liegen. Schnelle Platte: umgekehrt, mehr Wucht im Ziel.
+const PLATTEN = {
+    schnell: { f: 0.82, dw: 0.8, ds: 1.3, farbe: '#e8b923' },
+    mittel: { f: 1, dw: 1, ds: 1, farbe: '#2f6fd0' },
+    langsam: { f: 1.22, dw: 1.25, ds: 0.7, farbe: '#15181c' }
+};
+const DT = 1 / 240;
+
+function neueDaube() { return { typ: 'daube', x: 0, z: FELD.kreuz, vx: 0, vz: 0, r: R_DAUBE, m: 0.12, aus: false, dreh: 0 }; }
+function neuerStock(team) { return { typ: 'stock', team, x: 0, z: 0, vx: 0, vz: 0, r: R_STOCK, m: 1, aus: false, dreh: 0, vd: 0, alpha: 1 }; }
+
+function schritt(k, dt, eis, beiStoss) {
+    let bewegt = false;
+    for (const b of k) {
+        const v = Math.hypot(b.vx, b.vz);
+        if (v === 0) continue;
+        const neu = Math.max(0, v - (b.typ === 'daube' ? ORT.daube : eis * (b.f || 1)) * dt), f = neu / v;
+        b.vx *= f; b.vz *= f;
+        b.x += b.vx * dt; b.z += b.vz * dt;
+        if (b.vd) { b.dreh += b.vd * dt; b.vd *= 1 - 0.8 * dt; if (!neu) b.vd = 0; }
+        if (neu) bewegt = true;
+        if (!b.aus && (Math.abs(b.x) > FELD.halb + b.r || b.z > FELD.hinten + b.r)) b.aus = true;
+    }
+    for (let i = 0; i < k.length; i++) {
+        const p = k[i]; if (p.aus) continue;
+        for (let j = i + 1; j < k.length; j++) {
+            const q = k[j]; if (q.aus) continue;
+            const dx = q.x - p.x, dz = q.z - p.z, s = p.r + q.r, d2 = dx * dx + dz * dz;
+            if (d2 >= s * s) continue;
+            if (!p.vx && !p.vz && !q.vx && !q.vz && d2 > (s - 1e-4) * (s - 1e-4)) continue;
+            const d = Math.sqrt(d2) || 1e-6, nx = dx / d, nz = dz / d, M = p.m + q.m, ueber = s - d;
+            p.x -= nx * ueber * q.m / M; p.z -= nz * ueber * q.m / M;
+            q.x += nx * ueber * p.m / M; q.z += nz * ueber * p.m / M;
+            const vn = (q.vx - p.vx) * nx + (q.vz - p.vz) * nz;
+            if (vn >= 0) continue;
+            const e = p.typ === 'daube' || q.typ === 'daube' ? 0.45 : ORT.e;
+            const imp = -(1 + e) * vn * p.m * q.m / M;
+            p.vx -= imp * nx / p.m; p.vz -= imp * nz / p.m;
+            q.vx += imp * nx / q.m; q.vz += imp * nz / q.m;
+            const tang = (q.vx - p.vx) * nz - (q.vz - p.vz) * nx;
+            p.vd = (p.vd || 0) + tang; q.vd = (q.vd || 0) + tang;
+            bewegt = true;
+            if (beiStoss) beiStoss(-vn, p, q);
+        }
+    }
+    return bewegt;
+}
+// Nach dem Auslaufen: ungültige Stöcke aus, Daube bei Bedarf aufs Mittelkreuz.
+// Rückgabe: was passiert ist (für die Meldung).
+function aufraeumen(k) {
+    const info = { daubeZurueck: false, aus: 0 };
+    for (const b of k) {
+        if (b.typ !== 'stock' || b.weg) continue;
+        if (b.aus || !imFeld(b)) { b.aus = true; b.weg = true; info.aus++; }
+    }
+    const d = daubeVon(k);
+    if (d.aus || !imFeld(d)) {
+        d.aus = false; d.vx = d.vz = 0; d.x = 0; d.z = FELD.kreuz;
+        const belegt = () => k.some(b => b.typ === 'stock' && !b.aus && Math.hypot(b.x - d.x, b.z - d.z) < b.r + d.r);
+        while (belegt() && d.z < FELD.hinten - 0.1) d.z += 0.02;   // Kreuz belegt: erster freier Platz dahinter
+        info.daubeZurueck = true;
+    }
+    return info;
+}
+const kopie = k => k.filter(b => !b.weg).map(b => ({ ...b }));
+function abspielen(k, team, winkel, v, pl = 'mittel') {
+    const s = neuerStock(team);
+    s.platte = pl; s.f = PLATTEN[pl].f;
+    s.vx = Math.sin(winkel) * v; s.vz = Math.cos(winkel) * v; s.vd = 0.6;
+    k.push(s);
+    return s;
+}
+function simuliere(k, eis) {
+    for (let i = 0; i < 5760 && schritt(k, DT, eis); i++);
+    k.forEach(b => { b.vx = b.vz = 0; });
+    aufraeumen(k);
+}
+
+// ============================================================
+// 4. COMPUTERGEGNER - probiert Schüsse in der Physik durch
+// ============================================================
+const STUFEN = { hobby: {w:0.006,d:0.75,v:0.45}, meister:{w:0.0009,d:0.10,v:0.2}, leicht: { w: 0.0085, d: 1.0, v: 0.5 }, mittel: { w: 0.0042, d: 0.5, v: 0.4 }, schwer: { w: 0.0018, d: 0.2, v: 0.3 } };
+const vFuer = (weg, a) => Math.sqrt(2 * a * weg);
+function normal() { return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); }
+
+function bewerte(k, team, zaehl) {
+    const p = stockpunkte(k, zaehl), a = abstaende(k);
+    const naechster = t => { const x = a.find(y => y.team === t); return x ? x.d : 4; };
+    return (p[team] - p[1 - team]) + 0.6 * Math.tanh(naechster(1 - team) - naechster(team)) - 0.25 * Math.min(naechster(team), 3)
+        + 0.06 * a.filter(x => x.team === team).length;
+}
+function kiKandidaten(k, team, eis) {
+    const d = daubeVon(k), liste = [];
+    for (const dz of [-0.35, -0.12, 0.1, 0.35]) for (const dx of [-0.36, -0.18, 0, 0.18, 0.36])
+        for (const pl of ['mittel', 'langsam']) liste.push({ w: Math.atan2(d.x + dx, d.z + dz), weg: Math.hypot(d.x + dx, d.z + dz), mass: true, pl });
+    for (const b of gueltige(k)) {
+        const eigener = b.team === team;
+        for (const dx of eigener ? [0] : [-0.14, 0, 0.14]) {
+            const w = Math.atan2(b.x + dx, b.z);
+            if (!eigener) for (const v of [9.5, 12]) liste.push({ w, v: v * ORT.vf, pl: v > 10 ? 'schnell' : 'mittel' });
+            liste.push({ w, weg: Math.hypot(b.x, b.z) + 0.8, mass: true, pl: 'schnell' });
+        }
+    }
+    return liste;
+}
+function kiStreue(c, stufe, eis) {
+    const s = STUFEN[stufe], P = PLATTEN[c.pl];
+    return { winkel: c.w + normal() * s.w * P.dw, v: c.mass ? vFuer(Math.max(5, c.weg + normal() * s.d * P.ds), eis * P.f) : c.v + normal() * s.v, pl: c.pl };
+}
+function kiWahl(k, team, stufe, eis, zaehl) {
+    let best = null, wert = -Infinity;
+    for (const c of kiKandidaten(k, team, eis)) {
+        let sum = 0; const n = 3;
+        for (let i = 0; i < n; i++) {
+            const t = kopie(k), s = i === 0 ? { winkel: c.w, v: c.mass ? vFuer(c.weg, eis * PLATTEN[c.pl].f) : c.v } : kiStreue(c, stufe, eis);
+            abspielen(t, team, s.winkel, s.v, c.pl); simuliere(t, eis);
+            sum += bewerte(t, team, zaehl);
+        }
+        if (sum > wert) { wert = sum; best = c; }
+    }
+    return kiStreue(best, stufe, eis);
+}
+
+// ============================================================
+// 5. TURNIER
+// ============================================================
+const GEGNER = ['Nordwand', 'Steinböcke', 'Gletscherblick', 'Föhnsturm', 'Almrausch', 'Eiszapfen', 'Kufenstolz', 'Daubenjäger'];
+function mischen(a) { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function turnierNeu(anzahl, name) {
+    const meine = Math.floor(Math.random() * anzahl) + 1;   // Startnummer wird gelost
+    const namen = mischen(GEGNER.slice());
+    const mannschaften = Array.from({ length: anzahl }, (_, i) => i + 1 === meine
+        ? { id: 'ich', startNr: i + 1, name, kraft: 1 }
+        : { id: 'm' + (i + 1), startNr: i + 1, name: namen.pop(), kraft: 0.8 + Math.random() * 0.5 });
+    const spielplan = tvSpielplanIfi(mannschaften).map((s, i) => ({ ...s, id: 'sp' + (i + 1) }));
+    return { ort:E.ort, losfolge:mischen(mannschaften.map(m=>m.id)), mannschaften, spielplan, ergebnisse: {}, runde: 1, runden: anzahl,
+        kehren: anzahl === TV_BOE.mannschaften ? TV_BOE.kehren : Number(E.kehren), zaehl: E.zaehl, boe: anzahl === TV_BOE.mannschaften };
+}
+// Spiele ohne den Spieler werden Kehre für Kehre ausgewürfelt
+function simSpiel(kA, kB, kehren, zaehl) {
+    let a = 0, b = 0;
+    for (let i = 0; i < kehren; i++) {
+        const z = Math.random(), n = z < 0.55 ? 1 : z < 0.83 ? 2 : z < 0.95 ? 3 : 4;
+        const p = zaehl === 'ifi' ? 1 + 2 * n : n;
+        if (Math.random() < kA / (kA + kB)) a += p; else b += p;
+    }
+    return { stockA: a, stockB: b, ...tvBerechneErgebnis(a, b) };
+}
+const meinSpiel = t => t.spielplan.find(s => s.runde === t.runde && (s.teamA === 'ich' || s.teamB === 'ich'));
+function rundeAbschliessen(t, meinErg) {
+    const ms = meinSpiel(t);
+    if (ms && meinErg) t.ergebnisse[ms.id] = meinErg;
+    t.spielplan.filter(s => s.runde === t.runde && !t.ergebnisse[s.id]).forEach(s => {
+        const k = id => t.mannschaften.find(m => m.id === id).kraft;
+        t.ergebnisse[s.id] = simSpiel(k(s.teamA), k(s.teamB), t.kehren, t.zaehl);
+    });
+    t.runde++;
+}
+
+// ============================================================
+// 6. EINSTELLUNGEN / SPEICHER
+// ============================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const speicher = {
+    lies(k) { try { return JSON.parse(localStorage.getItem('aufdiedaube.' + k)); } catch (e) { return null; } },
+    schreib(k, v) { try { localStorage.setItem('aufdiedaube.' + k, JSON.stringify(v)); } catch (e) { document.getElementById("saveWarn").hidden=false; } }
+};
+const E = Object.assign({ name: 'Mein Team', name2: 'Gäste', stufe: 'leicht', kehren: String(TV_KEHREN_STANDARD), zaehl: 'eins', hilfe: 'an', ton: 'an', ort: 'halle', ansicht:'2d', steuerung:'ziehen' }, speicher.lies('einst') || {});
+let T = speicher.lies('turnier');
+
+// ============================================================
+// 7. TON
+// ============================================================
+let AC = null, gleitGain = null, gleitFilter = null;
+function tonStart() {
+    if (E.ton !== 'an') return;
+    try {
+        if (!AC) {
+            AC = new (window.AudioContext || window.webkitAudioContext)();
+            const puf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = puf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+            const q = AC.createBufferSource(), f = AC.createBiquadFilter();
+            q.buffer = puf; q.loop = true; f.type = 'bandpass'; f.frequency.value = ORT.ton; f.Q.value = 0.6; gleitFilter = f;
+            gleitGain = AC.createGain(); gleitGain.gain.value = 0;
+            q.connect(f).connect(gleitGain).connect(AC.destination); q.start();
+        }
+        if (AC.state === 'suspended') AC.resume();
+    } catch (e) { AC = null; }
+}
+function tonGleiten(v) { if (AC && gleitGain) gleitGain.gain.setTargetAtTime(E.ton === 'an' ? Math.min(0.16, v * 0.016) : 0, AC.currentTime, 0.06); }
+function tonStoss(v) {
+    if (navigator.vibrate) try { navigator.vibrate(Math.min(40, 6 + v * 6)); } catch (e) { /* nur Komfort */ }
+    if (!AC || E.ton !== 'an') return;
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(520 + Math.random() * 120, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.09);
+    g.gain.setValueAtTime(Math.min(0.5, 0.08 + v * 0.07), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.18);
+}
+
+// ============================================================
+// 8. SPIELABLAUF
+// ============================================================
+let G = null;          // laufendes Spiel
+const ziel = { an: false, x0: 0, y0: 0, x: 0, y: 0, reich: 250, t: 0 };
+let platte = 'mittel', art = 'mass', hausBlick = false, vorspulen = false, pausiert = false;
+
+function spielStart(o) {
+    const [bodenName, bodenFaktor] = E.stufe === "leicht" ? BODENARTEN[1] : BODENARTEN[Math.floor(Math.random() * 3)];
+    if (gleitFilter) gleitFilter.frequency.value = ORT.ton;
+    G = { modus:o.modus || (o.fertig ? "turnier" : "spiel"), challenge:o.challenge, ort:E.ort, teams: o.teams, kehren: o.kehren, zaehl: o.zaehl, anspiel0: o.anspiel || 0, stufe: o.stufe, fertig: o.fertig,
+          karte: [[], []], kehre: 1, eis: { name: `${ORT.boden} ${bodenName}`, a: ORT.a * bodenFaktor }, koerper: [], rest: [STOECKE, STOECKE], phase: '', pause: 0, platten: ['mittel', 'mittel'] };
+    $('n0').textContent = G.teams[0].name; $('n1').textContent = G.teams[1].name; $('hEis').textContent = G.eis.name;
+    zeige(null);
+    kehreStart();
+}
+const summe = t => G.karte[t].reduce((a, b) => a + b, 0);
+function kehreStart() {
+    G.koerper = [neueDaube()]; G.rest = [STOECKE, STOECKE]; G.letztes = null;
+    G.anspiel = (G.anspiel0 + G.kehre - 1) % 2;
+    melde(`Kehre ${G.kehre}: Anspiel ${G.teams[G.anspiel].name}`);
+    if(G.modus === "training" || G.modus === "challenge") {G.rest=[G.modus==="challenge"?5:4,0]; G.anspiel=0; if(G.challenge!==undefined) challengeAufbau(G.challenge);}
+    zugStart();
+}
+function zugStart(text) {
+    const dran = naechstesTeam(G.koerper, G.rest, G.letztes, G.anspiel);
+    hausBlick = false;
+    if (dran === null) return kehreEnde();
+    const wechsel = dran !== G.letztes;
+    G.amZug = dran; G.phase = G.teams[dran].ki ? 'ki' : 'ziel';
+    G.warte = { typ: 'stock', team: dran, x: 0, z: 0, r: R_STOCK, dreh: 0, alpha: 1 };
+    if (G.phase === 'ziel') platteSetzen(G.platten[dran]);
+    hud(); sichern();
+    if (G.letztes !== null) melde((text ? text + ' ' : '') + `${wechsel ? 'Am Zug' : 'Weiter am Zug'}: ${G.teams[dran].name}, noch ${G.rest[dran]} ${G.rest[dran] === 1 ? 'Stock' : 'Stöcke'}`);
+    if (G.phase === 'ki') {
+        const g = G;
+        setTimeout(function los() {
+            if (G !== g || g.phase !== 'ki') return;
+            if (pausiert) return setTimeout(los, 300);
+            kiAsync(g, dran).then(s=>{ if(!s || G!==g || g.phase!=="ki")return; if(pausiert){setTimeout(los,300);return;}
+            
+            G.warte.platte = s.pl;
+            schuss(s.winkel, s.v, s.pl); }).catch(()=>{if(G===g) setTimeout(los,500);});
+        }, 1100);
+    }
+}
+function schuss(winkel, v, pl) {
+    G.stock = abspielen(G.koerper, G.amZug, winkel, v, pl);
+    G.rest[G.amZug]--; G.letztes = G.amZug; G.warte = null; G.phase = 'lauf'; G.rechnung = 0;
+    hud();
+}
+function schussEnde() {
+    const info = aufraeumen(G.koerper), lage = bestLage(G.koerper);
+    let text = info.daubeZurueck ? 'Daube zurück aufs Mittelkreuz.' : info.aus ? (info.aus > 1 ? `${info.aus} Stöcke aus.` : 'Stock aus.') : '';
+    if (lage) text += (text ? ' ' : '') + `Bestlage ${G.teams[lage.team].name} (${cm(lage.d)}).`;
+    G.phase = 'schauen'; G.pause = 1.5; hud(); statistikSchuss(); sichern();
+    melde(text || 'Noch kein gültiger Stock.');
+}
+// Abstand Stockrand - Daubenrand, wie gemessen wird
+const cm = d => Math.max(0, (d - R_STOCK - R_DAUBE) * 100).toFixed(1).replace('.', ',') + ' cm';
+function messText() {
+    const a = abstaende(G.koerper), z = zaehlende(G.koerper);
+    if (!a.length) return 'Kein Stock im Zielfeld.';
+    if (!z.length) return `Beide Mannschaften gleich weit von der Daube: ${cm(a[0].d)}.`;
+    const g = a.find(x => x.team !== z[0].team);
+    return `${esc(G.teams[z[0].team].name)}: ${z.map(x => cm(x.d)).join(' / ')}. Bester Gegner: ${g ? cm(g.d) : 'kein Stock im Zielfeld'}.`;
+}
+function kehreEnde() {
+    const p = stockpunkte(G.koerper, G.zaehl);
+    G.karte[0].push(p[0]); G.karte[1].push(p[1]);
+    G.phase = 'blatt'; G.amZug = null; hausBlick = true; hud(); if(G.kehre>=G.kehren) statistikEnde(); sichern();
+    const w = p[0] ? 0 : p[1] ? 1 : null;
+    melde(w === null ? 'Keine Stockpunkte' : `${p[w]} ${p[w] === 1 ? 'Stockpunkt' : 'Stockpunkte'} für ${G.teams[w].name}`, 1800);
+    const g = G;
+    setTimeout(() => { if (G === g) blattZeigen(w, p); }, 1900);
+}
+function blattHtml(neu) {
+    const sp = Array.from({ length: G.kehren }, (_, i) => i);
+    return `<table class="blatt"><tr><th class="n">Kehre</th>${sp.map(i => `<th>${i + 1}</th>`).join('')}<th class="su">Su.</th></tr>`
+        + [0, 1].map(t => `<tr><td class="n"><i class="punkt p${t}"></i>${esc(G.teams[t].name)}</td>${sp.map(i => `<td class="${i === neu ? 'neu' : ''}">${G.karte[t][i] ?? ''}</td>`).join('')}<td class="su">${summe(t)}</td></tr>`).join('') + '</table>';
+}
+function blattZeigen(w, p) {
+    const ende = G.kehre >= G.kehren;
+    const box = $('blattInhalt');
+    if (!ende) {
+        box.innerHTML = `<h2>${w === null ? 'Keine Stockpunkte' : `${p[w]} ${p[w] === 1 ? 'Stockpunkt' : 'Stockpunkte'} für ${esc(G.teams[w].name)}`}</h2><p class="dim">${messText()}</p>${blattHtml(G.kehre - 1)}<div class="knoepfe"><button class="haupt" id="bWeiter">Kehre ${G.kehre + 1} spielen</button></div>`;
+        $('bWeiter').onclick = () => { $('blattDialog').hidden = true; G.kehre++; kehreStart(); };
+    } else {
+        const a = summe(0), b = summe(1), e = tvBerechneErgebnis(a, b);
+        const titel = e.statusA === 'unentschieden' ? 'Unentschieden' : `Sieg für ${esc(G.teams[e.statusA === 'sieg' ? 0 : 1].name)}`;
+        box.innerHTML = `<h2>${titel}</h2><div class="gross">${a} : ${b}</div>${blattHtml(G.kehre - 1)}<p class="dim">Letzte Kehre: ${messText()}<br>Spielpunkte ${e.punkteA} : ${e.punkteB}</p><div class="knoepfe"><button class="haupt" id="bWeiter">${G.fertig ? 'Weiter zur Tabelle' : 'Noch ein Spiel'}</button>${G.fertig ? '' : '<button id="bMenue">Zum Menü</button>'}</div>`;
+        const g = G;
+        $('bWeiter').onclick = () => { $('blattDialog').hidden = true; if (g.fertig) { G = null; g.fertig(a, b); } else spielStart({ ...g, anspiel: 1 - g.anspiel0 }); };
+        if (!G.fertig) $('bMenue').onclick = () => { $('blattDialog').hidden = true; menue(); };
+    }
+    $('blattDialog').hidden = false;
+}
+function hud() {
+    if (!G) return;
+    const live = ['ziel', 'ki', 'schauen'].includes(G.phase) ? stockpunkte(G.koerper, G.zaehl) : [0, 0];
+    for (const t of [0, 1]) {
+        $('l' + t).textContent = live[t] ? '+' + live[t] : '';
+        $('p' + t).textContent = summe(t);
+        $('s' + t).classList.toggle('dran', G.amZug === t);
+        $('z' + t).textContent = 'noch ' + G.rest[t];
+        $('r' + t).innerHTML = Array.from({ length: STOECKE }, (_, i) => `<i class="${i < G.rest[t] ? '' : 'weg'}"></i>`).join('');
+    }
+    $('hKehre').textContent = `Kehre ${G.kehre}/${G.kehren}`;
+    $('artWahl').style.visibility = $('plattenWahl').style.visibility = G.phase === 'ziel' ? '' : 'hidden';
+}
+let meldeTimer = 0;
+function melde(text, ms = 2300) {
+    const m = $('meldung'); m.firstElementChild.textContent = text; m.classList.add('an');
+    clearTimeout(meldeTimer); meldeTimer = setTimeout(() => m.classList.remove('an'), ms);
+}
+
+// Zug mit dem Finger -> Schuss. Die Hand schwankt (Sinus), der Zeitpunkt zählt.
+function zielWerte() {
+    const zug = Math.max(0, Math.min(1, (ziel.y - ziel.y0) / ziel.reich));
+    const seite = Math.max(-1, Math.min(1, -(ziel.x - ziel.x0) / Math.min(W * 0.45, 260)));
+    const t = ziel.t, s1 = Math.sin(t * 2.1) * 0.6 + Math.sin(t * 3.7 + 1) * 0.4, s2 = Math.sin(t * 1.7 + 2) * 0.6 + Math.cos(t * 2.9) * 0.4;
+    const mass = art === 'mass', P = PLATTEN[platte];
+    const winkel = (seite * 4.5 + s1 * P.dw * (mass ? 0.32 : 0.42)) * Math.PI / 180;
+    const weg = 18 + zug * 12 + s2 * P.ds * 0.45;
+    return { zug, winkel, weg, v: mass ? vFuer(weg, (G ? G.eis.a : ORT.a) * P.f) : (9 + zug * 4) * ORT.vf, mass };
+}
+
+// ============================================================
+// 9. DARSTELLUNG (eigene Perspektiv-Projektion auf 2D-Canvas)
+// ============================================================
+const cv = $('bahn'), c = cv.getContext('2d');
+let W = 390, H = 844, F = 900;
+const RUHIG = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cam = { x: 0, y: 1.75, z: -3.2, p: 0.23 };
+const BLICK = { abspiel: { y: 1.75, z: -3.2, p: 0.23 }, lauf: { y: 9.6, z: 18.7, p: 1.02 }, menue: { y: 3.1, z: 19.9, p: 0.8 } };
+let sinP = 0, cosP = 1, hoch = 1;   // hoch: Höhen flach drücken, wenn senkrecht gemessen wird
+
+function groesse() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    F = Math.min(W * 2.35, H * 1.1);
+}
+window.addEventListener('resize', groesse);
+
+const quer = () => W >= 700 && W >= H;
+// Senkrecht von oben: nur so sind Abstände am Bildschirm vergleichbar
+function vonOben() {
+    const dlg = $('blattDialog'), box = $('blattInhalt');
+    let x1 = W, y0 = hudHoehe() + 14, y1 = H - 196;
+    if (!dlg.hidden) { if (quer()) x1 = W - box.offsetWidth - 24; else y1 = H - box.offsetHeight - 24; }
+    if (quer()) y1 = Math.max(y1, H - 80);
+    y1 = Math.max(y1, y0 + 120);
+    const y = F * Math.max(3.7 / x1, 6.5 / (y1 - y0)), p = 1.565;
+    return { x: -(x1 / 2 - W / 2) * y / F, y, p, z: FELD.kreuz - (H / 2 - (y0 + y1) / 2) * y / F - y / Math.tan(p) };
+}
+function pr(x, y, z) {
+    const dy = y * hoch - cam.y, dz = z - cam.z;
+    const t = Math.max(0.05, -dy * sinP + dz * cosP), u = dy * cosP + dz * sinP;
+    return { x: W / 2 + F * (x - cam.x) / t, y: H * 0.5 - F * u / t, t };
+}
+const nah = () => cam.z + (0.35 - cam.y * sinP) / cosP;
+function flaeche(x0, x1, z0, z1, farbe, y = 0) {
+    z0 = Math.max(z0, nah()); if (z1 <= z0) return;
+    const a = pr(x0, y, z0), b = pr(x1, y, z0), d = pr(x1, y, z1), e = pr(x0, y, z1);
+    c.fillStyle = farbe; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.fill();
+}
+function wand(x, z0, z1, h, farbe) {
+    z0 = Math.max(z0, nah()); if (z1 <= z0) return;
+    const a = pr(x, 0, z0), b = pr(x, h, z0), d = pr(x, h, z1), e = pr(x, 0, z1);
+    c.fillStyle = farbe; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.fill();
+}
+const KRATZER = Array.from({ length: 90 }, () => { const z = Math.random() * 30 - 2, l = 0.4 + Math.random() * 2.5; return { x: (Math.random() - 0.5) * 3.6, dx: (Math.random() - 0.5) * 0.25, z, l, a: 0.12 + Math.random() * 0.3 }; });
+const BERGE = Array.from({ length: 15 }, (_, i) => 0.35 + 0.65 * Math.abs(Math.sin(i * 2.3 + 0.7) * Math.cos(i * 0.9)));
+const FARBE = [{ kappe: '#e4453f', dunkel: '#8e1f1b' }, { kappe: '#35b56d', dunkel: '#14633a' }];
+
+function nahY(y) { return cam.z + (0.35 + (y - cam.y) * sinP) / cosP; }
+function decke(x0, x1, z0, z1, y, farbe) {
+    z0 = Math.max(z0, nahY(y)); if (z1 <= z0) return;
+    const a = pr(x0, y, z0), b = pr(x1, y, z0), d = pr(x1, y, z1), e = pr(x0, y, z1);
+    c.fillStyle = farbe; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.fill();
+}
+function hinten(x0, x1, y0, y1, z, farbe) {
+    const a = pr(x0, y1, z), b = pr(x1, y0, z);
+    c.fillStyle = farbe; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    return { x: a.x, y: a.y, b: b.x - a.x, h: b.y - a.y };
+}
+function himmel(hz) {
+    const g = c.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, '#070b14'); g.addColorStop(0.65, '#14263f'); g.addColorStop(1, '#3f5f80');
+    c.fillStyle = g; c.fillRect(0, 0, W, hz + 2);
+    for (const [hoehe, farbe, vers] of [[0.16, '#1a2d45', 0], [0.09, '#101d2e', 5]]) {
+        c.fillStyle = farbe; c.beginPath(); c.moveTo(-10, hz + 2);
+        BERGE.forEach((_, i) => c.lineTo(-10 + (W + 20) * i / (BERGE.length - 1), hz - H * hoehe * BERGE[(i + vers) % BERGE.length]));
+        c.lineTo(W + 10, hz + 2); c.fill();
+    }
+}
+// Hallenbau: Rückwand mit Anzeigetafel, Seitenwände, Dach mit Trägern und Lichtbändern
+function hallenbau() {
+    const zw = 35, hb = 9.5, hh = 4.6;
+    decke(-hb, hb, -10, zw, hh, '#2b3138');
+    for (const s of [-1, 1]) {
+        const z0 = Math.max(-10, nah(), nahY(hh));
+        const a = pr(s * hb, 0, z0), b = pr(s * hb, hh, z0), d = pr(s * hb, hh, zw), e = pr(s * hb, 0, zw);
+        c.fillStyle = '#59626b'; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.fill();
+    }
+    hinten(-hb, hb, 0, hh, zw, '#6b747d');
+    hinten(-hb, hb, 0, 1.1, zw, '#8a6242');
+    for (let z = 33; z > cam.z + 3; z -= 5) {
+        decke(-hb, hb, z - 0.35, z, hh - 0.05, '#1a1f25');
+        for (const x of [-5.2, 0, 5.2]) decke(x - 0.22, x + 0.22, z - 3.6, z - 1.2, hh - 0.04, '#fff6dc');
+    }
+    if (G) {   // Anzeigetafel an der Rückwand
+        const f = hinten(-2.6, 2.6, 1.7, 3.3, zw, '#0a0e14'), m = f.y + f.h / 2;
+        c.textBaseline = 'middle'; c.textAlign = 'center';
+        c.font = `700 ${f.h * 0.62}px sans-serif`;
+        c.fillStyle = '#ff6a62'; c.fillText(summe(0), f.x + f.b * 0.25, m);
+        c.fillStyle = '#5fe39a'; c.fillText(summe(1), f.x + f.b * 0.75, m);
+        c.fillStyle = '#e8b923'; c.font = `600 ${f.h * 0.3}px sans-serif`; c.fillText(`${G.kehre}/${G.kehren}`, f.x + f.b / 2, m);
+    }
+}
+function szene() {
+    sinP = Math.sin(cam.p); cosP = Math.cos(cam.p); hoch = Math.max(0.05, Math.min(1, (1.5 - cam.p) / 0.3));
+    const halle = ORT === ORTE.halle, hz = H * 0.5 - F * Math.tan(cam.p), gy = Math.max(hz, 0);
+    c.fillStyle = halle ? '#22272d' : '#0a0e14'; c.fillRect(0, 0, W, H);
+    if (!halle && hz > -5) himmel(hz);
+    const b = c.createLinearGradient(0, gy, 0, H);
+    b.addColorStop(0, halle ? '#50565c' : '#6f8ba6'); b.addColorStop(1, halle ? '#636a70' : '#a9bccd');
+    c.fillStyle = b; c.fillRect(0, gy, W, H - gy);
+    const bau = halle && cam.p < 0.6 && cam.y < 4.2;
+    if (bau) hallenbau();
+    const L = 0.025;
+    if (halle) {   // Nachbarbahnen
+        for (const x of [-4.6, 4.6]) {
+            flaeche(x - 1.5, x + 1.5, -8, 31, '#6d7379');
+            for (const s of [-1.5, 1.5]) flaeche(x + s - L, x + s + L, -8, FELD.hinten, '#c9ced2');
+            flaeche(x - 1.5, x + 1.5, FELD.vorne - L, FELD.vorne + L, '#c9ced2'); flaeche(x - 1.5, x + 1.5, FELD.hinten - L, FELD.hinten + L, '#c9ced2');
+        }
+    } else flaeche(-2.1, 2.1, -6, 31, '#cfe3f0');
+    flaeche(-1.5, 1.5, -8, 31, ORT.bahn);
+    flaeche(-1.5, 1.5, FELD.vorne, FELD.hinten, ORT.feld);
+    c.lineCap = 'round';
+    for (const k of KRATZER) {
+        const z0 = Math.max(k.z, nah()); if (z0 >= k.z + k.l || Math.abs(k.x) > 1.45) continue;
+        const p = pr(k.x, 0, z0), q = pr(k.x + k.dx * (halle ? 0.3 : 1), 0, k.z + k.l);
+        c.strokeStyle = halle ? `rgba(225,230,235,${k.a * 0.45})` : `rgba(120,160,190,${k.a})`; c.lineWidth = Math.min(1.6, F * 0.006 / p.t + 0.4);
+        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+    }
+    // Linien
+    const seite = halle ? ORT.linie : '#2d6ea3';
+    for (const s of [-1.5, 1.5]) flaeche(s - L, s + L, -8, FELD.hinten, seite);
+    for (const z of [FELD.vorne, FELD.hinten]) flaeche(-1.5, 1.5, z - L, z + L, ORT.linie);
+    for (const s of [-1.5, 1.5]) flaeche(s - L, s + L, FELD.vorne, FELD.hinten, ORT.linie);
+    flaeche(-0.3, 0.3, FELD.kreuz - L * 0.7, FELD.kreuz + L * 0.7, ORT.kreuz); flaeche(-L * 0.7, L * 0.7, FELD.kreuz - 0.3, FELD.kreuz + 0.3, ORT.kreuz);
+    flaeche(-0.35, 0.35, 0.25, 0.29, ORT.kreuz);
+    // Banden
+    for (const s of [-1, 1]) { wand(s * 2.1, -6, 31, 0.22, '#5a3d27'); flaeche(Math.min(s * 2.1, s * 2.2), Math.max(s * 2.1, s * 2.2), -6, 31, '#8a6242', 0.22); }
+    if (31 > nah()) hinten(-2.2, 2.2, 0, 0.6, 31, halle ? '#1d2126' : '#6d4a30');
+    // Flutlicht im Freien
+    if (!halle) for (const z of [34, 22, 11]) for (const s of [-1, 1]) {
+        if (z < cam.z + 2 || cam.p > 0.6) continue;
+        const u = pr(s * 3.1, 0, z), o = pr(s * 3.1, 3.4, z);
+        c.strokeStyle = '#1b2735'; c.lineWidth = Math.max(1, F * 0.07 / u.t); c.beginPath(); c.moveTo(u.x, u.y); c.lineTo(o.x, o.y); c.stroke();
+        const r = F * 0.9 / o.t, g = c.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+        g.addColorStop(0, 'rgba(255,246,214,.95)'); g.addColorStop(0.15, 'rgba(255,236,180,.4)'); g.addColorStop(1, 'rgba(255,236,180,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, r, 0, 7); c.fill();
+    }
+}
+function scheibe(x, y, z, r, farbe) {
+    const m = pr(x, y, z), v = pr(x, y, z - r), h = pr(x, y, z + r);
+    c.fillStyle = farbe; c.beginPath(); c.ellipse(m.x, (v.y + h.y) / 2, F * r / m.t, Math.max(0.4, Math.abs(v.y - h.y) / 2), 0, 0, 7); c.fill();
+    return m;
+}
+function zylinder(x, z, r, y0, y1, seite, deckel) {
+    const u = pr(x, y0, z), o = pr(x, y1, z), ru = F * r / u.t, ro = F * r / o.t;
+    scheibe(x, y0, z, r, seite);
+    const uy = (pr(x, y0, z - r).y + pr(x, y0, z + r).y) / 2, oy = (pr(x, y1, z - r).y + pr(x, y1, z + r).y) / 2;
+    c.fillStyle = seite; c.beginPath(); c.moveTo(u.x - ru, uy); c.lineTo(o.x - ro, oy); c.lineTo(o.x + ro, oy); c.lineTo(u.x + ru, uy); c.fill();
+    scheibe(x, y1, z, r, deckel);
+}
+function zeichneKoerper(b) {
+    if (b.z < nah() + 0.2) return;
+    c.globalAlpha = b.alpha ?? 1;
+    scheibe(b.x + b.r * 0.25, 0, b.z - b.r * 0.1, b.r * 1.15, 'rgba(20,40,60,.28)');
+    if (b.typ === 'daube') {
+        zylinder(b.x, b.z, b.r, 0, 0.05, '#8a6a08', '#f5c832');
+        scheibe(b.x, 0.05, b.z, b.r * 0.4, '#5c4706');
+    } else {
+        const f = FARBE[b.team];
+        zylinder(b.x, b.z, b.r, 0, 0.035, PLATTEN[b.platte || 'mittel'].farbe, '#2a3541');
+        zylinder(b.x, b.z, b.r * 0.95, 0.035, 0.085, '#39434e', '#9aa6b1');
+        zylinder(b.x, b.z, b.r * 0.8, 0.085, 0.12, f.dunkel, f.kappe);
+        // Kennzeichen zusätzlich zur Farbe: Rot = Ring, Grün = Balken
+        if (b.team === 0) { scheibe(b.x, 0.12, b.z, b.r * 0.5, '#fff'); scheibe(b.x, 0.12, b.z, b.r * 0.34, f.kappe); }
+        else {
+            const s = Math.sin(b.dreh), k = Math.cos(b.dreh), p = pr(b.x - k * b.r * 0.65, 0.12, b.z - s * b.r * 0.65), q = pr(b.x + k * b.r * 0.65, 0.12, b.z + s * b.r * 0.65);
+            c.strokeStyle = '#fff'; c.lineWidth = F * 0.05 / p.t; c.lineCap = 'butt'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke(); c.lineCap = 'round';
+        }
+        // Stiel mit Griff
+        const sx = Math.sin(b.dreh), sz = -Math.cos(b.dreh), p = pr(b.x, 0.12, b.z), q = pr(b.x + sx * 0.03, 0.27, b.z + sz * 0.03), g = pr(b.x + sx * 0.13, 0.31, b.z + sz * 0.13);
+        c.lineJoin = 'round'; c.strokeStyle = '#1a222b'; c.lineWidth = Math.max(1.2, F * 0.036 / p.t);
+        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.lineTo(g.x, g.y); c.stroke();
+        c.strokeStyle = '#c79a63'; c.lineWidth = Math.max(0.8, F * 0.02 / p.t); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(g.x, g.y); c.stroke();
+    }
+    c.globalAlpha = 1;
+}
+// kleine Karte des Zielfelds
+const KARTE = { m: 27, z0: 21, z1: 28 };
+const hudHoehe = () => $('hud').offsetHeight || 92;
+const kartenMass = () => quer() ? Math.max(27, Math.min(52, (H - 190) / 7)) : 27;
+function karteRahmen() { KARTE.m = kartenMass(); const b = 3.4 * KARTE.m, h = (KARTE.z1 - KARTE.z0) * KARTE.m; return { x: W - b - 16, y: hudHoehe() + 12, b, h }; }
+function karte() {
+    const k = karteRahmen(), px = x => k.x + (x + 1.7) * KARTE.m, py = z => k.y + (KARTE.z1 - z) * KARTE.m;
+    c.save();
+    c.fillStyle = 'rgba(10,14,20,.82)'; c.beginPath(); c.roundRect(k.x, k.y, k.b, k.h, 10); c.fill(); c.clip();
+    c.fillStyle = ORT.feld; c.fillRect(px(-1.5), py(FELD.hinten), 3 * KARTE.m, 6 * KARTE.m);
+    c.strokeStyle = ORT.linie; c.lineWidth = 1.5; c.strokeRect(px(-1.5), py(FELD.hinten), 3 * KARTE.m, 6 * KARTE.m);
+    c.strokeStyle = ORT.kreuz; c.lineWidth = 1; c.beginPath(); c.moveTo(px(-0.3), py(24.5)); c.lineTo(px(0.3), py(24.5)); c.moveTo(px(0), py(24.2)); c.lineTo(px(0), py(24.8)); c.stroke();
+    for (const b of G.koerper) {
+        if (b.aus || b.z < KARTE.z0 - 0.2) continue;
+        c.fillStyle = b.typ === 'daube' ? '#d9a400' : FARBE[b.team].kappe; c.strokeStyle = '#14202b'; c.lineWidth = 1;
+        c.beginPath(); c.arc(px(b.x), py(b.z), b.r * KARTE.m + (b.typ === 'daube' ? 1 : 0), 0, 7); c.fill(); c.stroke();
+        if (b.typ === 'stock' && b.team === 1) { c.strokeStyle = '#fff'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(px(b.x) - 2.4, py(b.z)); c.lineTo(px(b.x) + 2.4, py(b.z)); c.stroke(); }
+    }
+    if (ziel.an && G.phase === 'ziel') {
+        const w = zielWerte(), x = z => Math.tan(w.winkel) * z;
+        c.strokeStyle = ORT.zielM; c.setLineDash([4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(px(x(21)), py(21));
+        const ende = w.mass && E.hilfe === 'an' ? Math.min(28, Math.cos(w.winkel) * w.weg) : 28;
+        c.lineTo(px(x(ende)), py(ende)); c.stroke(); c.setLineDash([]);
+        if (w.mass && E.hilfe === 'an') { c.beginPath(); c.arc(px(x(ende)), py(ende), R_STOCK * KARTE.m + 1, 0, 7); c.stroke(); }
+    }
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.beginPath(); c.roundRect(k.x, k.y, k.b, k.h, 10); c.stroke();
+}
+function zielAnzeige() {
+    if (!ziel.an) {
+        const p = pr(0, 0.1, 0), y = p.y + 44 + Math.sin(performance.now() / 350) * 6;
+        c.strokeStyle = c.fillStyle = ORT.pfeil; c.lineWidth = 4; c.beginPath(); c.moveTo(p.x, y); c.lineTo(p.x, y + 26); c.stroke();
+        c.beginPath(); c.moveTo(p.x - 9, y + 24); c.lineTo(p.x + 9, y + 24); c.lineTo(p.x, y + 38); c.fill();
+        return;
+    }
+    const w = zielWerte(), ende = E.hilfe === 'an' && w.mass ? w.weg : 12;
+    c.strokeStyle = w.mass ? ORT.zielM : ORT.zielS; c.lineWidth = 3; c.setLineDash([10, 9]);
+    const a = pr(0, 0, 0.2), b = pr(Math.sin(w.winkel) * ende, 0, Math.cos(w.winkel) * ende);
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]);
+    // Kraftskala links
+    const x = 20, y0 = H * 0.36, h = H * 0.3, y = f => y0 + h - f * h;
+    c.fillStyle = 'rgba(10,14,20,.82)'; c.beginPath(); c.roundRect(x - 8, y0 - 12, 44, h + 24, 10); c.fill();
+    c.fillStyle = '#2a3846'; c.fillRect(x, y0, 12, h);
+    if (w.mass) {
+        c.fillStyle = '#7fb7d6'; c.fillRect(x, y((FELD.hinten - 18) / 12), 12, 6 / 12 * h);
+        c.fillStyle = '#b3313a'; c.fillRect(x - 2, y((FELD.kreuz - 18) / 12) - 1, 16, 2);
+    }
+    const f = w.mass ? Math.max(0, Math.min(1, (w.weg - 18) / 12)) : w.zug;
+    c.fillStyle = '#e8b923'; c.beginPath(); c.moveTo(x + 14, y(f)); c.lineTo(x + 28, y(f) - 8); c.lineTo(x + 28, y(f) + 8); c.fill();
+}
+function messLinien() {
+    if (cam.p < 1.4) return;   // erst wenn die Kamera senkrecht steht
+    const d = daubeVon(G.koerper), z = zaehlende(G.koerper);
+    if (!z.length) return;
+    const g = abstaende(G.koerper).find(x => x.team !== z[0].team), m = pr(d.x, 0, d.z);
+    if (g) {   // Messkreis durch die Mitte des besten gegnerischen Stocks
+        c.setLineDash([7, 6]); c.lineWidth = 2.5;
+        c.strokeStyle = '#14202b'; c.beginPath(); c.arc(m.x, m.y, F * g.d / m.t, 0, 7); c.stroke();
+        c.lineDashOffset = 6.5; c.strokeStyle = '#ffffff'; c.stroke(); c.lineDashOffset = 0; c.setLineDash([]);
+    }
+    z.forEach((s, i) => {
+        const q = pr(s.b.x, 0, s.b.z), r = Math.max(9, F * 0.1 / q.t);
+        c.strokeStyle = '#14202b'; c.lineWidth = 4; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(q.x, q.y); c.stroke();
+        c.strokeStyle = '#ffd84d'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = FARBE[s.b.team].dunkel; c.strokeStyle = '#ffd84d'; c.lineWidth = 2.5; c.beginPath(); c.arc(q.x, q.y, r, 0, 7); c.fill(); c.stroke();
+        c.fillStyle = '#ffffff'; c.font = `700 ${r * 1.35}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, q.x, q.y + 0.5);
+    });
+    c.fillStyle = '#f5c832'; c.strokeStyle = '#14202b'; c.lineWidth = 1.5; c.beginPath(); c.arc(m.x, m.y, Math.max(4, F * R_DAUBE / m.t), 0, 7); c.fill(); c.stroke();
+}
+// Hintergrund im Menü: eine liegende Kehre
+const DEMO = [neueDaube(), [0, 0.35, 24.1], [1, -0.4, 24.9], [0, -0.75, 23.3], [1, 0.8, 25.6], [1, -0.2, 23.75], [0, 0.95, 24.3]]
+    .map((d, i) => i ? { typ: 'stock', team: d[0], x: d[1], z: d[2], r: R_STOCK, dreh: i, alpha: 1 } : d);
+
+function kamera(dt) {
+    let z = BLICK.menue;
+    if (G) {
+        if (hausBlick || G.phase === 'schauen' || G.phase === 'blatt') z = vonOben();
+        else if (G.phase === 'lauf') { const s = G.stock.z; z = s > 13 ? BLICK.lauf : { y: 1.9 + s * 0.05, z: s - 3.6, p: 0.23 + s * 0.004 }; }
+        else z = { ...BLICK.abspiel, p: BLICK.abspiel.p + (H < 700 ? 0.07 : 0.03) };
+    }
+    const k = RUHIG ? 1 : 1 - Math.exp(-dt * (G && G.phase === 'lauf' && G.stock.z > 13 ? 2.6 : 5));
+    cam.x += ((z.x || (z === BLICK.menue && quer() ? -1.3 : 0)) - cam.x) * k; cam.y += (z.y - cam.y) * k; cam.z += (z.z - cam.z) * k; cam.p += (z.p - cam.p) * k;
+}
+let letzte = 0, menuFrame=-1000;
+function bild(jetzt) {
+    const dt = Math.min(0.05, (jetzt - letzte) / 1000 || 0); letzte = jetzt;
+    if (G && !pausiert) laufen(dt);
+    if(G && E.ansicht==="2d") { zeichne2D(); requestAnimationFrame(bild); return; }
+    if(!G && jetzt-menuFrame<150){requestAnimationFrame(bild);return;} menuFrame=jetzt;
+    kamera(dt);
+    szene();
+    const k = G ? G.koerper.slice() : DEMO.slice();
+    if (G && G.warte) k.push(G.warte);
+    if (G && G.phase === 'ziel' && cam.p < 0.6) zielAnzeige();
+    k.filter(b => !(b.weg && b.alpha <= 0)).sort((p, q) => q.z - p.z).forEach(zeichneKoerper);
+    if (G) {
+        if (hausBlick || G.phase === 'schauen' || G.phase === 'blatt') messLinien();
+        if (cam.p < 0.6 && ['ziel', 'ki', 'lauf'].includes(G.phase)) karte();
+    }
+    requestAnimationFrame(bild);
+}
+function laufen(dt) {
+    ziel.t += dt;
+    for (const b of G.koerper) if (b.aus && b.typ === 'stock') b.alpha = Math.max(0, b.alpha - dt * 1.6);
+    if (G.phase === 'lauf') {
+        G.rechnung += dt * (vorspulen ? 4 : ORT.tempo);
+        let bewegt = true;
+        while (G.rechnung >= DT && bewegt) { bewegt = schritt(G.koerper, DT, G.eis.a, v => { if (v > 0.15) tonStoss(v); }); G.rechnung -= DT; }
+        let vm = 0; for (const b of G.koerper) if (!b.aus) vm = Math.max(vm, Math.hypot(b.vx, b.vz));
+        tonGleiten(vm);
+        if (!bewegt || vm === 0) { G.koerper.forEach(b => { b.vx = b.vz = 0; }); tonGleiten(0); schussEnde(); }
+    } else if (G.phase === 'schauen') {
+        G.pause -= dt * (vorspulen ? 3 : 1);
+        if (G.pause <= 0) zugStart();
+    }
+}
+
+// ============================================================
+// 10. BEDIENUNG
+// ============================================================
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener('pointerdown', e => {
+    if (!G || pausiert || !e.isPrimary) return;
+    tonStart();
+    const p = pos(e), k = karteRahmen();
+    if (G.phase === 'ziel') {
+        if (hausBlick && E.ansicht!=="2d") { hausBlick = false; return; }
+        if (E.ansicht!=="2d" && p.x > k.x && p.x < k.x + k.b && p.y > k.y && p.y < k.y + k.h) { hausBlick = true; melde('Tippen zum Zurückgehen', 1200); return; }
+        // Zugweg an den Platz unter dem Finger anpassen
+        const reich = Math.min(H * 0.3, H - p.y - 16);
+        if (reich < 70) return melde('Weiter oben ansetzen und nach unten ziehen', 1600);
+        Object.assign(ziel, { an: true, x0: p.x, y0: p.y, x: p.x, y: p.y, reich, t: Math.random() * 20 });
+        $('meldung').classList.remove('an');
+        try { cv.setPointerCapture(e.pointerId); } catch (err) { /* nicht nötig */ }
+    } else vorspulen = true;
+});
+cv.addEventListener('pointermove', e => {
+    if (!ziel.an || !e.isPrimary) return;
+    const p = pos(e); ziel.x = p.x; ziel.y = p.y;
+});
+function los(e) {
+    if(e && !e.isPrimary)return;
+    vorspulen = false;
+    if (!ziel.an) return;
+    ziel.an = false;
+    if (!G || G.phase !== 'ziel' || pausiert) return;
+    const w = zielWerte();
+    if (w.zug < 0.06) return melde('Weiter nach unten ziehen, dann loslassen', 1600);
+    schuss(w.winkel, w.v, platte);
+}
+cv.addEventListener('pointerup', los);
+cv.addEventListener('pointercancel', () => { ziel.an = false; vorspulen = false; });
+function artSetzen(a) { art = a; $('artMass').setAttribute('aria-pressed', a === 'mass'); $('artStoss').setAttribute('aria-pressed', a === 'stoss'); }
+function platteSetzen(pl) {
+    platte = pl;
+    if (G && G.warte) { G.warte.platte = pl; G.platten[G.amZug] = pl; }
+    document.querySelectorAll('#plattenWahl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pl));
+}
+document.querySelectorAll('#plattenWahl button').forEach(b => { b.onclick = () => platteSetzen(b.dataset.p); });
+$('artMass').onclick = () => artSetzen('mass');
+$('artStoss').onclick = () => artSetzen('stoss');
+
+const SEITEN = ['menue', 'einst', 'regeln', 'turnier','extras'];
+function zeige(id) {
+    SEITEN.forEach(s => { $(s).hidden = s !== id; });
+    const spiel = id === null;
+    $('hud').hidden = $('leiste').hidden = !spiel;
+    if(id==="menue") $("mResume").hidden=!speicher.lies("spiel");
+    if (!spiel) { $('meldung').classList.remove('an'); tonGleiten(0); }
+}
+function menue() { G = null; speicher.schreib("spiel",null); ziel.an = false; zeige('menue'); }
+function pause(an) { pausiert = an; $('pauseDialog').hidden = !an; if (an) { ziel.an = false; tonGleiten(0); } }
+$('btnPause').onclick = () => { if (G && G.phase !== 'blatt') pause(true); };
+$('pWeiter').onclick = () => pause(false);
+$('pEnde').onclick = () => { const t = G && G.fertig; pause(false); G = null; speicher.schreib("spiel",null); if (t) turnierSeite(); else menue(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.phase !== 'blatt') pause(true); });
+
+$('mKi').onclick = () => { tonStart(); spielStart({ teams: [{ name: E.name }, { name: GEGNER[Math.floor(Math.random() * GEGNER.length)], ki: true }], kehren: Number(E.kehren), zaehl: E.zaehl, stufe: E.stufe, anspiel: Math.random() < 0.5 ? 0 : 1 }); };
+$('mZwei').onclick = () => { tonStart(); spielStart({ teams: [{ name: E.name }, { name: E.name2 }], kehren: Number(E.kehren), zaehl: E.zaehl, stufe: E.stufe, anspiel: Math.random() < 0.5 ? 0 : 1 }); };
+$('mTurnier').onclick = () => turnierSeite();
+$('mRegeln').onclick = () => zeige('regeln');
+$('rZu').onclick = () => zeige('menue');
+$('mEinst').onclick = () => { einstAnzeigen(); zeige('einst'); };
+$('eZu').onclick = () => {
+    E.name = $('eName').value.trim() || 'Mein Team'; E.name2 = $('eName2').value.trim() || 'Gäste';
+    speicher.schreib('einst', E); zeige('menue');
+};
+function einstAnzeigen() {
+    $('eName').value = E.name; $('eName2').value = E.name2;
+    document.querySelectorAll('[data-einst]').forEach(g => g.querySelectorAll('button').forEach(b => {
+        b.setAttribute('aria-pressed', String(E[g.dataset.einst]) === b.dataset.w);
+        b.onclick = () => {
+            E[g.dataset.einst] = b.dataset.w; speicher.schreib('einst', E);
+            if (g.dataset.einst === 'ort') ortSetzen(b.dataset.w);
+            g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        };
+    }));
+}
+
+// ---------- Turnierseite ----------
+function tabelleHtml(t) {
+    const vz = n => (n > 0 ? '+' : '') + n;
+    return '<div class="rolle"><table><tr><th>Platz</th><th class="n">Mannschaft</th><th>Punkte</th><th>Stockpunkte</th><th>Diff.</th></tr>'
+        + tvBerechneTabelle(t).map((s, i) => `<tr class="${s.id === 'ich' ? 'ich' : ''}"><td>${i + 1}</td><td class="n">${esc(s.name)}${s.los ? ' (Los)' : ''}</td><td><b>${s.punkte}</b> : ${s.punkteGegen}</td><td>${s.stockEigen} : ${s.stockFremd}</td><td>${vz(s.diff)}</td></tr>`).join('') + '</table></div>';
+}
+function rundeHtml(t, r) {
+    const n = id => esc(t.mannschaften.find(m => m.id === id).name);
+    return '<div class="rolle"><table class="spielliste"><tr><th>Bahn</th><th class="n">Anspiel</th><th class="n">Gegner</th><th>Ergebnis</th></tr>'
+        + t.spielplan.filter(s => s.runde === r).map(s => { const e = t.ergebnisse[s.id]; return `<tr class="${s.teamA === 'ich' || s.teamB === 'ich' ? 'ich' : ''}"><td>${s.bahn}</td><td class="n">${n(s.teamA)}</td><td class="n">${n(s.teamB)}</td><td>${e ? `${e.stockA} : ${e.stockB}` : 'offen'}</td></tr>`; }).join('') + '</table></div>';
+}
+function turnierSeite(auswahl) {
+    const box = $('turnierInhalt');
+    if (!T || auswahl) {
+        box.innerHTML = `<h2>Neues Turnier</h2><p class="dim">Jeder gegen jeden. Deine Startnummer wird ausgelost, die Spiele der anderen Mannschaften laufen gleichzeitig mit.</p>
+          <div class="knoepfe"><button data-n="5">Kurzturnier<br><small class="dim">5 Mannschaften, 2 Bahnen, 4 Spiele</small></button>
+          <button data-n="7">Vereinsturnier<br><small class="dim">7 Mannschaften, 3 Bahnen, 6 Spiele</small></button>
+          <button data-n="9">Turnier nach BÖE und IFI<br><small class="dim">9 Mannschaften, 4 Bahnen, 8 Spiele zu 6 Kehren</small></button>
+          <button class="leise" id="tZu">Zurück</button></div>`;
+        box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { T = turnierNeu(Number(b.dataset.n), E.name); speicher.schreib('turnier', T); turnierSeite(); });
+        $('tZu').onclick = () => T ? turnierSeite() : zeige('menue');
+        return zeige('turnier');
+    }
+    const fertig = T.runde > T.runden, ms = fertig ? null : meinSpiel(T);
+    const platz = tvBerechneTabelle(T).findIndex(s => s.id === 'ich') + 1;
+    const gegner = ms && T.mannschaften.find(m => m.id === (ms.teamA === 'ich' ? ms.teamB : ms.teamA));
+    box.innerHTML = `<h2>${fertig ? 'End-Ergebnis' : `Runde ${T.runde} von ${T.runden}`}</h2>
+      <p class="dim">${fertig ? `Du bist ${platz}. von ${T.mannschaften.length} Mannschaften.` : ms ? `Dein Spiel: Bahn ${ms.bahn} gegen ${esc(gegner.name)}. ${ms.teamA === 'ich' ? 'Du hast Anspiel.' : `Anspiel: ${esc(gegner.name)}.`}` : 'Deine Mannschaft setzt diese Runde aus.'}</p>
+      <div class="knoepfe">${fertig ? '' : `<button class="haupt" id="tSpielen">${ms ? `Runde ${T.runde} spielen` : `Runde ${T.runde} aussetzen`}</button>`}</div>
+      ${T.runde > 1 || fertig ? `<div><h3>Tabelle</h3>${tabelleHtml(T)}</div>` : ''}
+      ${fertig ? '' : `<div><h3>Spiele der Runde ${T.runde}</h3>${rundeHtml(T, T.runde)}</div>`}
+      ${T.runde > 1 ? `<div><h3>Ergebnisse Runde ${T.runde - 1}</h3>${rundeHtml(T, T.runde - 1)}</div>` : ''}
+      <div class="reihe"><button class="leise" id="tMenue">Menü</button><button class="leise" id="tNeu">Neues Turnier</button></div>`;
+    if (!fertig) $('tSpielen').onclick = () => {
+        tonStart();
+        if (!ms) { rundeAbschliessen(T); speicher.schreib('turnier', T); return turnierSeite(); }
+        if(T.ort) ortSetzen(T.ort);
+        const iA = ms.teamA === 'ich';
+        spielStart({ teams: [{ name: T.mannschaften.find(m => m.id === 'ich').name }, { name: gegner.name, ki: true }], kehren: T.kehren, zaehl: T.zaehl, stufe: E.stufe, anspiel: iA ? 0 : 1,
+            fertig: (a, b) => {
+                speicher.schreib('spiel',null); const [sa, sb] = iA ? [a, b] : [b, a];
+                rundeAbschliessen(T, { stockA: sa, stockB: sb, ...tvBerechneErgebnis(sa, sb) });
+                speicher.schreib('turnier', T); turnierSeite();
+            } });
+    };
+    $('tMenue').onclick = () => zeige('menue');
+    $('tNeu').onclick = () => {if(confirm('Neues Turnier anlegen? Aktueller Stand wird archiviert.')) {const a=speicher.lies('archiv')||[];a.push(T);speicher.schreib('archiv',a);turnierSeite(true);}};
+    zeige('turnier');
+    $('turnier').scrollTop = 0;
+}
+
+function ortSetzen(o) { E.ort = ORTE[o] ? o : 'halle'; ORT = ORTE[E.ort]; }
+// Direktlink: index.html#halle oder index.html#eis
+const ausLink = location.hash.slice(1);
+ortSetzen(ORTE[ausLink] ? ausLink : E.ort);
+einstAnzeigen();
+$('mVoll').hidden = !document.fullscreenEnabled;
+$('mVoll').onclick = () => { const v = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (v && v.catch) v.catch(() => {}); };
+groesse();
+Object.assign(cam, BLICK.menue);
+// FUN PRO: Erweiterungen ohne externe Bibliotheken
+let zoom2=false, charge=false, chargeStart=0, aim=0;
+const stats=speicher.lies('stats')||{spiele:0,siege:0,schuesse:0,best:null,rekorde:{}};
+function statistikSchuss(){const b=G.stock,d=daubeVon(G.koerper);if(b&&b.team===0){stats.schuesse++;if(!b.aus&&imFeld(b)){const v=Math.max(0,(Math.hypot(b.x-d.x,b.z-d.z)-R_STOCK-R_DAUBE)*100);stats.best=stats.best===null?v:Math.min(stats.best,v);}}speicher.schreib('stats',stats);}
+function statistikEnde(){if(G.modus==='challenge'){const n=G.challenge, d=daubeVon(G.koerper), a=abstaende(G.koerper).filter(x=>x.team===0);const v=a.length?Math.max(0,(a[0].d-R_STOCK-R_DAUBE)*100):999;const score=Math.max(0,Math.round(1000-v*10-100*gueltige(G.koerper).filter(b=>b.team===1).length));stats.rekorde[n]=Math.max(stats.rekorde[n]||0,score);melde('Challenge: '+score+' Punkte',4000);}else if(G.modus!=='training'){stats.spiele++;if(summe(0)>summe(1))stats.siege++;}speicher.schreib('stats',stats);}
+function sichern(){if(!G)return;const g=JSON.parse(JSON.stringify(G));delete g.fertig;speicher.schreib('spiel',g);}
+function turnierCallback(a,b){const ms=meinSpiel(T);if(!ms)return;const [sa,sb]=ms.teamA==='ich'?[a,b]:[b,a];rundeAbschliessen(T,{stockA:sa,stockB:sb,...tvBerechneErgebnis(sa,sb)});speicher.schreib('turnier',T);speicher.schreib('spiel',null);turnierSeite();}
+function fortsetzen(){const g=speicher.lies('spiel');if(!g||!Array.isArray(g.koerper)||!Array.isArray(g.teams))return;G=g;ortSetzen(g.ort||E.ort);if(g.modus==='turnier'&&T)G.fertig=turnierCallback; $('n0').textContent=g.teams[0].name;$('n1').textContent=g.teams[1].name;$('hEis').textContent=g.eis.name;zeige(null);pause(false);if(g.phase==='blatt'){hud();const p=g.karte.map(a=>a[a.length-1]);blattZeigen(p[0]?0:p[1]?1:null,p);}else zugStart();}
+function challengeAufbau(n){const d=daubeVon(G.koerper);d.x=((n%5)-2)*0.15;d.z=24.5+Math.floor(n/5)*0.22;for(let i=0;i<Math.floor(n/4);i++){const b=neuerStock(1);b.x=(i%2?1:-1)*(0.24+0.11*Math.floor(i/2));b.z=d.z-0.65-0.38*Math.floor(i/2);G.koerper.push(b);}}
+function training(n){tonStart();spielStart({teams:[{name:E.name},{name:'Zielfeld'}],kehren:1,zaehl:'eins',stufe:E.stufe,anspiel:0,modus:n===undefined?'training':'challenge',challenge:n});}
+function extras(html){$('extraInhalt').innerHTML=html+'<button id="extraBack">Zurück</button>';$('extraBack').onclick=()=>zeige('menue');zeige('extras');}
+$('mTraining').onclick=()=>training();$('mChallenge').onclick=()=>{extras('<h2>20 Challenges</h2><p>5 Versuche · Nähe zur Daube und freie Gegnerstöcke bestimmen die Punkte.</p>'+Array.from({length:20},(_,i)=>`<button data-ch="${i}" ${i>0&&!Object.hasOwn(stats.rekorde,i-1)?'disabled':''}>${i+1} · ${['Präzision','Seitliches Maß','Durchschuss','Abräumer'][Math.floor(i/5)]} · ${stats.rekorde[i]??'–'} Punkte</button>`).join(''));document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>training(Number(b.dataset.ch)));};
+$('mStats').onclick=()=>extras(`<h2>Statistik</h2><p>Spiele: ${stats.spiele} · Siege: ${stats.siege} · Schüsse: ${stats.schuesse}</p><p>Bestabstand: ${stats.best===null?'–':stats.best.toFixed(1)+' cm'}</p><h3>Challenge-Rekorde</h3>${Object.entries(stats.rekorde).map(([k,v])=>`<p>Challenge ${Number(k)+1}: ${v}</p>`).join('')}`);
+$('mResume').onclick=fortsetzen;$('mResume').hidden=!speicher.lies('spiel');$('pSpeichern').onclick=()=>{if(G.phase!=='lauf')sichern();pause(false);G=null;zeige('menue');};
+$('mExport').onclick=()=>{const data={version:2};for(const k of ['einst','turnier','spiel','stats','archiv'])data[k]=speicher.lies(k);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Auf_die_Daube_Sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$('mImport').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.version!==2||!d.einst||typeof d.einst!=='object'||(d.spiel&&!Array.isArray(d.spiel.koerper))||(d.turnier&&!Array.isArray(d.turnier.spielplan)))throw Error();if(confirm('Lokale Daten ersetzen?')){for(const k of ['einst','turnier','spiel','stats','archiv'])speicher.schreib(k,d[k]??null);location.reload();}}catch(e){alert('Ungültige Sicherung');}};f.click();};
+$('btnView').onclick=()=>{E.ansicht=E.ansicht==='2d'?'perspektive':'2d';speicher.schreib('einst',E);};$('btnZoom').onclick=()=>{zoom2=!zoom2;hausBlick=!hausBlick;};
+function zeichne2D(){c.fillStyle='#101820';c.fillRect(0,0,W,H);const top=115, bottom=H-100, z0=zoom2||G.phase==='blatt'?20.5:-0.5,z1=28.2,scale=Math.max(1,Math.min((bottom-top)/(z1-z0),W/4.2)), X=x=>W/2+x*scale,Y=z=>top+(z1-z)*scale; c.fillStyle=ORT.bahn;c.fillRect(X(-1.5),Y(27.5),3*scale,(27.5-z0)*scale);c.fillStyle=ORT.feld;c.fillRect(X(-1.5),Y(27.5),3*scale,6*scale);c.strokeStyle=ORT.linie;c.lineWidth=2;c.strokeRect(X(-1.5),Y(27.5),3*scale,6*scale);c.beginPath();c.moveTo(X(-.2),Y(24.5));c.lineTo(X(.2),Y(24.5));c.moveTo(X(0),Y(24.3));c.lineTo(X(0),Y(24.7));c.stroke();for(const b of [...G.koerper,...(G.warte?[G.warte]:[])]){if(b.aus||b.z<z0)continue;c.fillStyle=b.typ==='daube'?'#161616':b.team===0?'#e4453f':'#35b56d';c.strokeStyle='#fff';c.beginPath();c.arc(X(b.x),Y(b.z),Math.max(2,b.r*scale),0,Math.PI*2);c.fill();c.stroke();}if(G.phase==='ziel'&&(ziel.an||charge)){const w=charge?{winkel:aim,weg:18+12*kraft()}:zielWerte();c.strokeStyle='#ffdb56';c.setLineDash([5,5]);c.beginPath();c.moveTo(X(Math.tan(w.winkel)*Math.max(0,z0)),Y(Math.max(0,z0)));c.lineTo(X(Math.sin(w.winkel)*w.weg),Y(Math.cos(w.winkel)*w.weg));c.stroke();c.setLineDash([]);}c.fillStyle='#fff';c.font='14px sans-serif';c.textAlign='left';c.fillText('2D · '+(zoom2?'Zielfeld':'Gesamtbahn')+' · Leertaste: Zoom',12,top-12);abstaende(G.koerper).slice(0,8).forEach((a,i)=>c.fillText((a.team===0?'Rot':'Grün')+' '+cm(a.d),12,top+20+i*20));if(charge){c.fillStyle='#344554';c.fillRect(12,H-125,150,12);c.fillStyle='#e8b923';c.fillRect(12,H-125,150*kraft(),12);}}
+function kraft(){return 1-Math.abs((performance.now()-chargeStart)/1100%2-1);}
+window.addEventListener('keydown',e=>{if(!G||e.repeat)return;if(e.code==='Escape'&&G.phase!=='blatt')pause(!pausiert);if(e.code==='Space'){e.preventDefault();$('btnZoom').click();}if(e.key.toLowerCase()==='m')artSetzen('mass');if(e.key.toLowerCase()==='s')artSetzen('stoss');if(e.code==='ArrowLeft')aim=Math.max(-.08,aim-.004);if(e.code==='ArrowRight')aim=Math.min(.08,aim+.004);if(e.code==='Enter'&&G.phase==='ziel'&&!pausiert){charge=true;chargeStart=performance.now();}});window.addEventListener('keyup',e=>{if(e.code==='Enter'&&charge){charge=false;if(G&&G.phase==='ziel'&&!pausiert)schuss(aim,art==='mass'?vFuer(18+12*kraft(),G.eis.a*PLATTEN[platte].f):(9+4*kraft())*ORT.vf,platte);}});cv.addEventListener('wheel',e=>{if(!G||G.phase!=='ziel')return;e.preventDefault();const a=Object.keys(PLATTEN);platteSetzen(a[(a.indexOf(platte)+(e.deltaY>0?1:2))%3]);},{passive:false});
+function kiAsync(g,team){return new Promise(resolve=>{const candidates=kiKandidaten(g.koerper,team,g.eis.a);let i=0,best=null,value=-Infinity;function batch(){if(G!==g){resolve(null);return;}const end=Math.min(i+2,candidates.length);for(;i<end;i++){const x=candidates[i];let score=0;for(let j=0;j<3;j++){const k=kopie(g.koerper),a=j?kiStreue(x,g.stufe,g.eis.a):{winkel:x.w,v:x.mass?vFuer(x.weg,g.eis.a*PLATTEN[x.pl].f):x.v};abspielen(k,team,a.winkel,a.v,x.pl);simuliere(k,g.eis.a);score+=bewerte(k,team,g.zaehl);}if(score>value){value=score;best=x;}}if(i<candidates.length)setTimeout(batch,0);else resolve(kiStreue(best,g.stufe,g.eis.a));}batch();});}
+
+requestAnimationFrame(bild);
+</script>
+<!--INHALT-ENDE-->
+<script>
+// Offline-Betrieb, wenn das Spiel über https aufgerufen und installiert wird
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

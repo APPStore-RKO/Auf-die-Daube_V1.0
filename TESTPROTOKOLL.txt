@@ -1,0 +1,8 @@
+init []
+[[5, 10, 10], [7, 21, 21], [9, 36, 36]]
+training ziel []
+shot {'phase': 'ziel', 'rest': [3, 0], 'stats': {'spiele': 0, 'siege': 0, 'schuesse': 1, 'best': 12.074849192582976, 'rekorde': {}}} []
+resume ziel []
+challenge [5, 0] []
+KI schauen []
+physics 0
