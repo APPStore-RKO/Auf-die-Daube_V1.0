@@ -1,8 +1,1 @@
-init []
-[[5, 10, 10], [7, 21, 21], [9, 36, 36]]
-training ziel []
-shot {'phase': 'ziel', 'rest': [3, 0], 'stats': {'spiele': 0, 'siege': 0, 'schuesse': 1, 'best': 12.074849192582976, 'rekorde': {}}} []
-resume ziel []
-challenge [5, 0] []
-KI schauen []
-physics 0
+V2.1: JavaScript-Syntax Node.js OK. Chromium (HTML via set_content): vier Fotos geladen, Einzeltraining gestartet, Fotomodus 0, Schuss gestartet, keine JavaScript-Fehler. Physik ohne Hindernisse bei 8 m/s und 1,5 m/s²: schnell 27,3504 m; mittel 21,3333 m; langsam 16,6667 m. Direkter file:// Test durch Testumgebung blockiert. Kein vollständiger Turnier-, Windows- oder PWA-Test.

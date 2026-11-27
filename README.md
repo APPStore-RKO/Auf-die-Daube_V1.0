@@ -1,2 +1,2 @@
-# FUN PRO V2.0 – Testversion
-Windows: HTML doppelklicken. Maus ziehen oder Pfeiltasten und Enter. GitHub Pages: alle Dateien in main/root hochladen und Pages aktivieren. KI in zeitversetzten Paketen, kein Worker. Challenges mit gemeinsamer Punkteformel. Windows und PWA noch nicht praktisch getestet.
+# Auf die Daube FUN PRO V2.1 – Real Hall Edition
+index.html lokal öffnen oder ZIP-Inhalt auf GitHub Pages veröffentlichen. Originalfotos eingebettet. Perspektive: Gesamtbahn und Ziel-Nahaufnahme; Menü: vier Fotos im Wechsel. 2D und Messansicht bleiben schematisch. Bei gleicher Abspielkraft unterscheiden sich die Laufweiten. Bremsfaktoren 0,78 / 1 / 1,28; keine Messwerte der realen Halle. Fotoprojektion näherungsweise kalibriert; keine exakte 3D-Rekonstruktion. Alte Einstellungen können 2D aktivieren: Taste 2D / Perspektive verwenden.
