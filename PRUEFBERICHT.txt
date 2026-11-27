@@ -1,4 +1,4 @@
-AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN IN V2.4 UND V2.5
+AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN BIS V2.6
 27.11.2026
 
 GEPRÜFT
@@ -70,3 +70,36 @@ TEST V2.5 (Browser, Handygröße 375 x 812)
       violett 1,2 m
   OK  Einstellung Bodenbelag, Tafel zeigt "Boden langsam", Plattenfarben
   OK  Computer spielt mit allen Platten, keine Fehler in der Konsole
+
+
+NEU IN V2.6: ZWEI HANDYS GEGENEINANDER
+  Menü "Zwei Handys gegeneinander": Handy A erstellt das Spiel und zeigt einen
+  4-stelligen Code, Handy B gibt ihn ein. Halle/Eis, Boden, Kehren und
+  Zählweise legt Handy A fest (Einstellungen). Rot = Handy A, Grün = Handy B.
+  - Verbinden über den kostenlosen Vermittlungsdienst PeerJS (0.peerjs.com).
+    Dieser Programmteil wird erst beim Verbinden aus dem Internet geladen
+    (cdn.jsdelivr.net, Ersatz unpkg.com). Danach gehen die Spielzüge direkt
+    von Handy zu Handy (WebRTC). Der Dienst sieht Code und Verbindungsdaten
+    (IP-Adresse), keine Namen und keine Spielstände. Fällt der Dienst aus,
+    ist kein Verbinden möglich; Spiele gegen den Computer bleiben offline.
+  - Je Schuss: Das schießende Handy sendet Richtung, Kraft und Platte, beide
+    rechnen den Lauf, danach sendet es die Endlage. Beide zeigen immer
+    dieselbe Lage.
+  - Wertung Spieler gegen Spieler: Jedes Handy speichert je Gegner Spiele,
+    Siege, Unentschieden, Niederlagen und Stockpunkte (Seite "Zwei Handys
+    gegeneinander", auch in Sicherung und Import enthalten).
+  - Revanche: beide tippen "Revanche", das Anspiel wechselt.
+  - Verbindung weg oder Gegner verlässt das Spiel: Hinweis, Spiel wird nicht
+    gewertet. Nach 15 s ohne Lebenszeichen steht oben "Verbindung unterbrochen".
+  Grenzen: kein Wiederverbinden nach Abbruch, ein unterbrochenes Duell kann
+  nicht fortgesetzt werden. In manchen Firmen- oder Mobilfunknetzen kann die
+  direkte Verbindung scheitern.
+
+TEST V2.6 (zwei Browser-Tabs als Handy A und B, über PeerJS)
+  OK  Code vergeben, Beitritt mit Code, Spiel startet auf beiden
+  OK  Volle Partie mit 6 Kehren automatisch gespielt: Wertungsblatt auf
+      beiden identisch (5:4), Bilanz je Seite richtig gespeichert
+  OK  Revanche mit gewechseltem Anspiel
+  OK  Gegner verlässt das Spiel: Hinweis "Verbindung getrennt"
+  OK  Verbindungsseite in Handygröße 375 x 812
+  Nicht geprüft: zwei echte Handys, Mobilfunk, iPhone/Safari.

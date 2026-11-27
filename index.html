@@ -16,7 +16,7 @@
 <link rel="icon" href="icon-192.png">
 <!--INHALT-ANFANG-->
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Auf die Daube FUN PRO V2.5</title>
+<title>Auf die Daube FUN PRO V2.6</title>
 <style>
 /* Aufbau: eine Handy-Bildschirmseite, Bahn als Vollbild-Canvas, Anzeigetafel oben,
    Wertungsblatt (Kehre 1-6, Su.) als wiederkehrendes Element. Ein dunkler Look
@@ -61,6 +61,8 @@ button.leise { background: transparent; }
 .tafel { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); background: rgba(10,14,20,.86); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .tseite { padding: 8px 10px; min-width: 0; border-bottom: 3px solid transparent; }
 .tseite.r { text-align: right; }
+.duellcode { display: block; font: 700 56px/1.1 var(--display); letter-spacing: .18em; color: var(--gold); text-align: center; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.duellstatus { min-height: 1.4em; text-wrap: balance; }
 .tseite.dran.t0 { border-bottom-color: var(--rot); }
 .tseite.dran.t1 { border-bottom-color: var(--gruen); }
 .tname { font: 600 13px/1.2 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
@@ -181,7 +183,8 @@ ul.regeln { margin: 0; padding-left: 20px; display: flex; flex-direction: column
     <div class="knoepfe">
       <button class="haupt" id="mKi">Gegen den Computer spielen</button>
       <button id="mZwei">Zu zweit am PC / Handy</button>
-      <button class="haupt" id="mClub">Vereinscenter · Wettbewerbe</button><button id="mTurnier">Turnier</button><button id="mTraining">Einzeltraining</button><button id="mChallenge">20 Challenges</button><button id="mStats">Statistik / Bestenliste</button><button id="mResume" hidden>Spiel fortsetzen</button><div class="reihe"><button id="mExport">Sicherung exportieren</button><button id="mImport">Importieren</button></div><small>FUN PRO V2.5</small>
+      <button id="mDuell">Zwei Handys gegeneinander</button>
+      <button class="haupt" id="mClub">Vereinscenter · Wettbewerbe</button><button id="mTurnier">Turnier</button><button id="mTraining">Einzeltraining</button><button id="mChallenge">20 Challenges</button><button id="mStats">Statistik / Bestenliste</button><button id="mResume" hidden>Spiel fortsetzen</button><div class="reihe"><button id="mExport">Sicherung exportieren</button><button id="mImport">Importieren</button></div><small>FUN PRO V2.6</small>
       <div class="reihe"><button class="leise" id="mEinst">Einstellungen</button><button class="leise" id="mRegeln">Regeln</button><button class="leise" id="mVoll">Vollbild</button></div>
     </div>
   </div></section>
@@ -637,11 +640,12 @@ function zugStart(text) {
     hausBlick = false;
     if (dran === null) return kehreEnde();
     const wechsel = dran !== G.letztes;
-    G.amZug = dran; G.phase = G.teams[dran].ki ? 'ki' : 'ziel';
+    G.amZug = dran; G.phase = G.teams[dran].ki ? 'ki' : G.teams[dran].fern ? 'fern' : 'ziel';
     G.warte = { typ: 'stock', team: dran, x: 0, z: 0, r: R_STOCK, dreh: 0, alpha: 1 };
     if (G.phase === 'ziel') platteSetzen(G.platten[dran]);
     hud(); sichern();
     if (G.letztes !== null) melde((text ? text + ' ' : '') + `${wechsel ? 'Am Zug' : 'Weiter am Zug'}: ${G.teams[dran].name}, noch ${G.rest[dran]} ${G.rest[dran] === 1 ? 'Stock' : 'Stöcke'}`);
+    if (G.phase === 'fern' && window.netzFernZug) netzFernZug();
     if (G.phase === 'ki') {
         const g = G;
         setTimeout(function los() {
@@ -1219,8 +1223,8 @@ function extras(html){$('extraInhalt').innerHTML=html+'<button id="extraBack">Zu
 $('mTraining').onclick=()=>training();$('mChallenge').onclick=()=>{extras('<h2>20 Challenges</h2><p>5 Versuche · Nähe zur Daube und freie Gegnerstöcke bestimmen die Punkte.</p>'+Array.from({length:20},(_,i)=>`<button data-ch="${i}" ${i>0&&!Object.hasOwn(stats.rekorde,i-1)?'disabled':''}>${i+1} · ${['Präzision','Seitliches Maß','Durchschuss','Abräumer'][Math.floor(i/5)]} · ${stats.rekorde[i]??'–'} Punkte</button>`).join(''));document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>training(Number(b.dataset.ch)));};
 $('mStats').onclick=()=>extras(`<h2>Statistik</h2><p>Spiele: ${stats.spiele} · Siege: ${stats.siege} · Schüsse: ${stats.schuesse}</p><p>Bestabstand: ${stats.best===null?'–':stats.best.toFixed(1)+' cm'}</p><h3>Challenge-Rekorde</h3>${Object.entries(stats.rekorde).map(([k,v])=>`<p>Challenge ${Number(k)+1}: ${v}</p>`).join('')}`);
 $('mResume').onclick=fortsetzen;$('mResume').hidden=!speicher.lies('spiel');$('pSpeichern').onclick=()=>{if(G.phase!=='lauf')sichern();pause(false);G=null;zeige('menue');};
-$('mExport').onclick=()=>{const data={version:2};for(const k of ['einst','turnier','spiel','stats','archiv','club22'])data[k]=speicher.lies(k);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Auf_die_Daube_Sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-$('mImport').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.version!==2||!d.einst||typeof d.einst!=='object'||(d.spiel&&!Array.isArray(d.spiel.koerper))||(d.turnier&&!Array.isArray(d.turnier.spielplan)))throw Error();if(confirm('Lokale Daten ersetzen?')){for(const k of ['einst','turnier','spiel','stats','archiv','club22'])speicher.schreib(k,d[k]??null);location.reload();}}catch(e){alert('Ungültige Sicherung');}};f.click();};
+$('mExport').onclick=()=>{const data={version:2};for(const k of ['einst','turnier','spiel','stats','archiv','club22','duelle'])data[k]=speicher.lies(k);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Auf_die_Daube_Sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$('mImport').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.version!==2||!d.einst||typeof d.einst!=='object'||(d.spiel&&!Array.isArray(d.spiel.koerper))||(d.turnier&&!Array.isArray(d.turnier.spielplan)))throw Error();if(confirm('Lokale Daten ersetzen?')){for(const k of ['einst','turnier','spiel','stats','archiv','club22','duelle'])speicher.schreib(k,d[k]??null);location.reload();}}catch(e){alert('Ungültige Sicherung');}};f.click();};
 $('btnView').onclick=()=>{E.ansicht=E.ansicht==='2d'?'perspektive':'2d';speicher.schreib('einst',E);};$('btnZoom').onclick=()=>{zoom2=!zoom2;hausBlick=!hausBlick;};
 function zeichne2D(){c.fillStyle='#101820';c.fillRect(0,0,W,H);const top=115, bottom=H-100, z0=zoom2||G.phase==='blatt'?20.5:-0.5,z1=28.2,scale=Math.max(1,Math.min((bottom-top)/(z1-z0),W/4.2)), X=x=>W/2+x*scale,Y=z=>top+(z1-z)*scale; c.fillStyle=ORT.bahn;c.fillRect(X(-1.5),Y(27.5),3*scale,(27.5-z0)*scale);c.fillStyle=ORT.feld;c.fillRect(X(-1.5),Y(27.5),3*scale,6*scale);c.strokeStyle=ORT.linie;c.lineWidth=2;c.strokeRect(X(-1.5),Y(27.5),3*scale,6*scale);c.beginPath();c.moveTo(X(-.2),Y(24.5));c.lineTo(X(.2),Y(24.5));c.moveTo(X(0),Y(24.3));c.lineTo(X(0),Y(24.7));c.stroke();feldTextur(X(-1.5),Y(27.5),3*scale,6*scale);for(const b of [...G.koerper,...(G.warte?[G.warte]:[])]){if(b.aus||b.z<z0)continue;c.fillStyle=b.typ==='daube'?'#161616':b.team===0?'#e4453f':'#35b56d';c.strokeStyle='#fff';c.beginPath();c.arc(X(b.x),Y(b.z),Math.max(2,b.r*scale),0,Math.PI*2);c.fill();c.stroke();}if(G.phase==='ziel'&&(ziel.an||charge)){const w=charge?{winkel:aim,weg:(KRAFT.min+(KRAFT.max-KRAFT.min)*kraft())/(PLATTEN[platte].f*bodenFaktor())}:zielWerte();c.strokeStyle='#ffdb56';c.setLineDash([5,5]);c.beginPath();c.moveTo(X(Math.tan(w.winkel)*Math.max(0,z0)),Y(Math.max(0,z0)));c.lineTo(X(Math.sin(w.winkel)*w.weg),Y(Math.cos(w.winkel)*w.weg));c.stroke();c.setLineDash([]);}c.fillStyle='#fff';c.font='14px sans-serif';c.textAlign='left';c.fillText('2D · '+(zoom2?'Zielfeld':'Gesamtbahn')+' · Leertaste: Zoom',12,top-12);abstaende(G.koerper).slice(0,8).forEach((a,i)=>c.fillText((a.team===0?'Rot':'Grün')+' '+cm(a.d),12,top+20+i*20));if(charge){c.fillStyle='#344554';c.fillRect(12,H-125,150,12);c.fillStyle='#e8b923';c.fillRect(12,H-125,150*kraft(),12);}}
 function kraft(){return 1-Math.abs((performance.now()-chargeStart)/1100%2-1);}
@@ -1249,6 +1253,224 @@ const oldBlatt=blattZeigen;blattZeigen=function(w,p){oldBlatt(w,p);if(G.kehre>=G
 $('mClub').onclick=clubPage;
 
 requestAnimationFrame(bild);
+</script>
+<script>
+'use strict';
+// ============================================================
+// SPIELER GEGEN SPIELER AUF ZWEI HANDYS (V2.6)
+// Verbinden über Raumcode: Handy A (Gastgeber) meldet beim kostenlosen
+// Vermittlungsdienst PeerJS die Kennung "aufdiedaube-rko-<Code>" an, Handy B
+// verbindet sich damit. Danach laufen die Nachrichten direkt (WebRTC).
+// Ablauf je Schuss: Das schießende Handy schickt Richtung, Kraft und Platte,
+// beide rechnen den Lauf, danach schickt das schießende Handy die genauen
+// Endpositionen. Damit zeigen beide immer dieselbe Lage, auch wenn zwei
+// Browser minimal anders rechnen.
+// ============================================================
+const NETZ = { peer: null, conn: null, host: false, code: '', name: '', gegner: '', zuletzt: 0, lagen: {}, schuss: null, revanche: { ich: false, er: false }, anspiel: 0, timer: 0 };
+const NETZ_PRAEFIX = 'aufdiedaube-rko-';
+const PEERJS_URLS = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+
+function peerjsLaden() {
+    if (window.Peer) return Promise.resolve();
+    return PEERJS_URLS.reduce((weiter, url) => weiter.catch(() => new Promise((ok, nein) => {
+        const s = document.createElement('script'); s.src = url; s.onload = () => window.Peer ? ok() : nein(); s.onerror = nein;
+        document.head.appendChild(s);
+    })), Promise.reject()).catch(() => { throw new Error('Keine Internetverbindung zum Verbinden der Handys.'); });
+}
+const duelle = () => speicher.lies('duelle') || {};
+const zahl = (x, min, max) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
+const netzName = s => String(s || '').trim().slice(0, 20) || 'Gegner';
+
+// ---------- Verbindung ----------
+function netzTrennen() {
+    clearInterval(NETZ.timer);
+    try { NETZ.conn && NETZ.conn.close(); } catch (e) { /* schon zu */ }
+    try { NETZ.peer && NETZ.peer.destroy(); } catch (e) { /* schon zu */ }
+    Object.assign(NETZ, { peer: null, conn: null, lagen: {}, schuss: null, revanche: { ich: false, er: false } });
+}
+function netzSenden(nachricht) {
+    if (NETZ.conn && NETZ.conn.open) try { NETZ.conn.send(nachricht); } catch (e) { /* Verbindung weg, meldet der Wächter */ }
+}
+function netzVerbindungAnnehmen(conn) {
+    if (NETZ.conn && NETZ.conn.open) { conn.on('open', () => conn.close()); return; }   // nur ein Gegner
+    NETZ.conn = conn; NETZ.zuletzt = Date.now();
+    conn.on('data', netzEmpfang);
+    conn.on('close', () => netzVerloren('Die Verbindung zum anderen Handy wurde beendet.'));
+    conn.on('error', () => netzVerloren('Die Verbindung zum anderen Handy ist abgebrochen.'));
+    clearInterval(NETZ.timer);
+    NETZ.timer = setInterval(() => {   // Lebenszeichen alle 4 s, nach 15 s Stille Hinweis
+        netzSenden({ t: 'ping' });
+        const still = Date.now() - NETZ.zuletzt > 15000;
+        if (G && G.netz) $('hEis').textContent = still ? 'Verbindung unterbrochen …' : G.eis.name;
+    }, 4000);
+}
+function netzVerloren(text) {
+    if (!NETZ.conn) return;
+    netzTrennen();
+    if (G && G.netz) {
+        G.phase = 'blatt'; hud();
+        $('blattInhalt').innerHTML = `<h2>Verbindung getrennt</h2><p class="dim">${esc(text)} Das Spiel wird nicht gewertet.</p><div class="knoepfe"><button class="haupt" id="bMenue">Zum Menü</button></div>`;
+        $('bMenue').onclick = () => { $('blattDialog').hidden = true; menue(); };
+        $('blattDialog').hidden = false;
+    } else if (!$('extras').hidden && $('duellStatus')) $('duellStatus').textContent = text;
+}
+async function duellErstellen() {
+    NETZ.name = netzName($('duellName').value); E.name = NETZ.name; speicher.schreib('einst', E);
+    const status = $('duellStatus'); status.textContent = 'Verbinde …';
+    try { await peerjsLaden(); } catch (e) { status.textContent = e.message; return; }
+    netzTrennen(); NETZ.host = true;
+    const versuch = n => {
+        NETZ.code = String(1000 + Math.floor(Math.random() * 9000));
+        const peer = new Peer(NETZ_PRAEFIX + NETZ.code); NETZ.peer = peer;
+        peer.on('open', () => {
+            status.innerHTML = `Dein Code:<span class="duellcode">${NETZ.code}</span>Den Code am anderen Handy unter „Beitreten“ eingeben.<br>Gespielt wird: ${esc(ORT === ORTE.eis ? 'Eisbahn' : 'Stockhalle')}, Boden ${esc(E.boden || 'mittel')}, ${Number(E.kehren)} Kehren.`;
+        });
+        peer.on('connection', netzVerbindungAnnehmen);
+        peer.on('error', e => {
+            if (e.type === 'unavailable-id' && n < 4) { peer.destroy(); versuch(n + 1); return; }
+            status.textContent = e.type === 'network' || e.type === 'server-error' ? 'Vermittlungsdienst nicht erreichbar. Internet prüfen und nochmals versuchen.' : 'Verbinden fehlgeschlagen (' + e.type + ').';
+        });
+    };
+    versuch(0);
+}
+async function duellBeitreten() {
+    NETZ.name = netzName($('duellName').value); E.name = NETZ.name; speicher.schreib('einst', E);
+    const code = $('duellCode').value.replace(/\D/g, ''), status = $('duellStatus');
+    if (code.length !== 4) { status.textContent = 'Bitte den 4-stelligen Code vom anderen Handy eingeben.'; return; }
+    status.textContent = 'Verbinde …';
+    try { await peerjsLaden(); } catch (e) { status.textContent = e.message; return; }
+    netzTrennen(); NETZ.host = false; NETZ.code = code;
+    const peer = new Peer(); NETZ.peer = peer;
+    peer.on('open', () => {
+        const conn = peer.connect(NETZ_PRAEFIX + code, { reliable: true });
+        netzVerbindungAnnehmen(conn);
+        conn.on('open', () => { status.textContent = 'Verbunden – das Spiel startet …'; netzSenden({ t: 'hallo', name: NETZ.name }); });
+    });
+    peer.on('error', e => {
+        status.textContent = e.type === 'peer-unavailable' ? 'Zu diesem Code gibt es kein offenes Spiel. Code prüfen.'
+            : e.type === 'network' || e.type === 'server-error' ? 'Vermittlungsdienst nicht erreichbar. Internet prüfen und nochmals versuchen.' : 'Verbinden fehlgeschlagen (' + e.type + ').';
+    });
+}
+
+// ---------- Spielstart ----------
+function duellStarten(anspiel) {   // nur der Gastgeber legt die Bedingungen fest
+    const cfg = { t: 'start', anspiel, ort: E.ort, boden: E.boden || 'mittel', kehren: Number(E.kehren) || 6, zaehl: E.zaehl, namen: [NETZ.name, NETZ.gegner] };
+    netzSenden(cfg); duellSpiel(cfg);
+}
+function duellSpiel(cfg) {
+    NETZ.lagen = {}; NETZ.schuss = null; NETZ.revanche = { ich: false, er: false }; NETZ.anspiel = cfg.anspiel;
+    const ich = NETZ.host ? 0 : 1;
+    ortSetzen(ORTE[cfg.ort] ? cfg.ort : 'halle');
+    const bodenVorher = E.boden; E.boden = BODEN[cfg.boden] ? cfg.boden : 'mittel';
+    $('blattDialog').hidden = true; tonStart();
+    spielStart({ teams: [0, 1].map(t => ({ name: netzName(cfg.namen[t]), fern: t !== ich })), kehren: cfg.kehren, zaehl: cfg.zaehl === 'ifi' ? 'ifi' : 'eins', stufe: E.stufe, anspiel: cfg.anspiel, modus: 'duell' });
+    E.boden = bodenVorher;
+    G.netz = { ich, nr: 0 };
+    melde(`Du spielst ${ich === 0 ? 'Rot' : 'Grün'} – Kehre 1: Anspiel ${G.teams[G.anspiel].name}`, 3200);
+}
+
+// ---------- Nachrichten vom anderen Handy (nicht vertrauenswürdig: prüfen) ----------
+function netzEmpfang(d) {
+    NETZ.zuletzt = Date.now();
+    if (!d || typeof d !== 'object') return;
+    if (d.t === 'hallo' && NETZ.host && !G) { NETZ.gegner = netzName(d.name); duellStarten(Math.random() < 0.5 ? 0 : 1); return; }
+    if (d.t === 'start' && !NETZ.host && Array.isArray(d.namen) && [0, 1].includes(d.anspiel) && [2, 4, 6].includes(Number(d.kehren))) {
+        NETZ.gegner = netzName(d.namen[0]); duellSpiel({ ...d, kehren: Number(d.kehren) }); return;
+    }
+    if (!G || !G.netz) return;
+    if (d.t === 'schuss' && Number.isInteger(d.nr) && zahl(d.winkel, -0.2, 0.2) && zahl(d.v, 0, 25) && PLATTEN[d.pl]) { NETZ.schuss = d; netzFernZug(); return; }
+    if (d.t === 'lage' && Number.isInteger(d.nr) && Array.isArray(d.koerper) && d.koerper.length <= 12) {
+        NETZ.lagen[d.nr] = d.koerper;
+        if (G.phase === 'warten') schussEnde();
+        return;
+    }
+    if (d.t === 'weiter' && G.phase === 'blatt' && d.kehre === G.kehre && G.kehre < G.kehren) { $('blattDialog').hidden = true; G.kehre++; kehreStart(); return; }
+    if (d.t === 'revanche') { NETZ.revanche.er = true; netzRevanchePruefen(); return; }
+    if (d.t === 'tschuess') netzVerloren('Das andere Handy hat das Spiel verlassen.');
+}
+// Gegner ist am Zug: Schuss ausführen, sobald er da ist
+function netzFernZug() {
+    const s = NETZ.schuss;
+    if (!s || !G || G.phase !== 'fern' || s.nr !== G.netz.nr) return;
+    NETZ.schuss = null; G.warte.platte = s.pl; schuss(s.winkel, s.v, s.pl);
+}
+// nach jedem Schuss: Endlage vom schießenden Handy übernehmen
+function netzLage() {
+    const nr = G.netz.nr - 1;
+    if (G.letztes === G.netz.ich) {
+        netzSenden({ t: 'lage', nr, koerper: G.koerper.map(b => ({ typ: b.typ, team: b.team, x: b.x, z: b.z, aus: !!b.aus, weg: !!b.weg, liegt: true, platte: b.platte, f: b.f, fh: b.fh, dreh: b.dreh || 0 })) });
+        return true;
+    }
+    const k = NETZ.lagen[nr];
+    if (!k) { G.phase = 'warten'; hud(); return false; }
+    delete NETZ.lagen[nr];
+    const ok = k.every(b => b && (b.typ === 'stock' || b.typ === 'daube') && zahl(b.x, -50, 50) && zahl(b.z, -50, 80));
+    if (ok) G.koerper = k.map(b => ({ ...b, team: b.team === 1 ? 1 : 0, platte: PLATTEN[b.platte] ? b.platte : undefined, vx: 0, vz: 0, vd: 0, r: b.typ === 'daube' ? R_DAUBE : R_STOCK, m: b.typ === 'daube' ? 0.12 : 1, alpha: b.weg ? 0 : 1 }));
+    return true;
+}
+function netzRevanchePruefen() {
+    if (NETZ.host && NETZ.revanche.ich && NETZ.revanche.er) duellStarten(1 - NETZ.anspiel);
+    else if (NETZ.revanche.er && !NETZ.revanche.ich) melde(`${NETZ.gegner} möchte eine Revanche`, 3000);
+}
+function duellWerten() {
+    const d = duelle(), name = NETZ.gegner, ich = G.netz.ich, a = summe(ich), b = summe(1 - ich);
+    const s = d[name] || (d[name] = { spiele: 0, siege: 0, unentschieden: 0, niederlagen: 0, eigen: 0, fremd: 0 });
+    s.spiele++; s.eigen += a; s.fremd += b; if (a > b) s.siege++; else if (a < b) s.niederlagen++; else s.unentschieden++;
+    s.zuletzt = new Date().toISOString().slice(0, 10);
+    speicher.schreib('duelle', d);
+}
+
+// ---------- Einhängen in den Spielablauf ----------
+const schussOhneNetz = schuss;
+schuss = function (winkel, v, pl) {
+    if (G && G.netz && G.amZug === G.netz.ich) netzSenden({ t: 'schuss', nr: G.netz.nr, winkel, v, pl });
+    if (G && G.netz) G.netz.nr++;
+    schussOhneNetz(winkel, v, pl);
+};
+const schussEndeOhneNetz = schussEnde;
+schussEnde = function () {
+    if (G && G.netz && !netzLage()) return;   // wartet auf die Endlage vom anderen Handy
+    schussEndeOhneNetz();
+};
+const blattOhneNetz = blattZeigen;
+blattZeigen = function (w, p) {
+    if (G && G.netz && G.phase !== 'blatt') return;   // anderes Handy war schneller
+    blattOhneNetz(w, p);
+    if (!G || !G.netz) return;
+    if (G.kehre < G.kehren) {
+        $('bWeiter').onclick = () => { const k = G.kehre; netzSenden({ t: 'weiter', kehre: k }); $('blattDialog').hidden = true; G.kehre++; kehreStart(); };
+        return;
+    }
+    duellWerten();
+    const s = duelle()[NETZ.gegner];
+    $('bWeiter').textContent = 'Revanche';
+    $('bWeiter').insertAdjacentHTML('beforebegin', `<p class="dim">Bilanz gegen ${esc(NETZ.gegner)}: ${s.siege} ${s.siege === 1 ? 'Sieg' : 'Siege'}, ${s.unentschieden} Unentschieden, ${s.niederlagen} ${s.niederlagen === 1 ? 'Niederlage' : 'Niederlagen'}</p>`);
+    $('bWeiter').onclick = () => { NETZ.revanche.ich = true; netzSenden({ t: 'revanche' }); $('bWeiter').disabled = true; $('bWeiter').textContent = 'Warte auf ' + NETZ.gegner + ' …'; netzRevanchePruefen(); };
+    $('bMenue').onclick = () => { netzSenden({ t: 'tschuess' }); netzTrennen(); $('blattDialog').hidden = true; menue(); };
+};
+// Allgemeine Statistik zählt aus Sicht von Rot – im Duell eigene Bilanz
+const statSchussOhneNetz = statistikSchuss; statistikSchuss = function () { if (!(G && (G.netz || G.modus === 'duell'))) statSchussOhneNetz(); };
+const statEndeOhneNetz = statistikEnde; statistikEnde = function () { if (!(G && (G.netz || G.modus === 'duell'))) statEndeOhneNetz(); };
+const sichernOhneNetz = sichern; sichern = function () { if (!(G && (G.netz || G.modus === 'duell'))) sichernOhneNetz(); };   // Duell nicht fortsetzbar
+const menueOhneNetz = menue; menue = function () { if (NETZ.conn || NETZ.peer) { netzSenden({ t: 'tschuess' }); netzTrennen(); } menueOhneNetz(); };
+
+// ---------- Seite ----------
+function duellSeite() {
+    const d = duelle(), zeilen = Object.entries(d).sort((x, y) => y[1].spiele - x[1].spiele);
+    extras(`<h2>Zwei Handys gegeneinander</h2>
+      <p class="dim">Beide öffnen das Spiel im Browser. Ein Handy erstellt das Spiel und zeigt einen Code, das andere tritt mit diesem Code bei. Halle, Boden und Kehren legt das erstellende Handy fest (Einstellungen). Internet nötig.</p>
+      <div class="feld"><label for="duellName">Dein Name</label><input type="text" id="duellName" maxlength="20" autocomplete="off" value="${esc(E.name === 'Mein Team' ? '' : E.name)}" placeholder="z. B. Roland"></div>
+      <button class="haupt" id="duellNeu">Spiel erstellen</button>
+      <div class="reihe"><input type="text" id="duellCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Code"><button id="duellRein">Beitreten</button></div>
+      <p id="duellStatus" class="duellstatus" role="status"></p>
+      <h3>Bilanz Spieler gegen Spieler</h3>
+      ${zeilen.length ? `<div class="rolle"><table><tr><th class="n">Gegner</th><th>Sp.</th><th>S</th><th>U</th><th>N</th><th>Stockp.</th></tr>${zeilen.map(([n, s]) => `<tr><td class="n">${esc(n)}</td><td>${s.spiele}</td><td>${s.siege}</td><td>${s.unentschieden}</td><td>${s.niederlagen}</td><td>${s.eigen}:${s.fremd}</td></tr>`).join('')}</table></div>` : '<p class="dim">Noch keine Spiele.</p>'}`);
+    $('duellNeu').onclick = duellErstellen;
+    $('duellRein').onclick = duellBeitreten;
+    $('duellCode').addEventListener('keydown', e => { if (e.key === 'Enter') duellBeitreten(); });
+    $('extraBack').onclick = () => { netzTrennen(); zeige('menue'); };
+}
+$('mDuell').onclick = duellSeite;
 </script>
 <!--INHALT-ENDE-->
 <script>

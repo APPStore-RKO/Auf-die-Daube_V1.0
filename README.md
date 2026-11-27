@@ -1,4 +1,4 @@
-# Auf die Daube FUN PRO V2.5
+# Auf die Daube FUN PRO V2.6
 RKO Software | Realistic Edition | 27.11.2026
 
 ## Lokal starten
@@ -9,3 +9,6 @@ Vorhandene Version sichern. Alle Inhalte dieses ZIP einschließlich .nojekyll in
 
 ## Freigabe
 Die getestete HTML-Datei und alle Laufzeitdateien sind unverändert. Prüfung und Änderungen siehe PRUEFBERICHT.txt. Keine technische CLUB-Lizenzsperre integriert. Veröffentlichung nicht durchgeführt. Vor öffentlicher Freigabe Nutzungsrechte an Hallenbildern und sichtbaren Logos prüfen.
+
+## Zwei Handys gegeneinander (V2.6)
+Menü „Zwei Handys gegeneinander“: Ein Handy erstellt das Spiel und zeigt einen Code, das andere tritt mit dem Code bei. Braucht Internet. Zum Verbinden wird der kostenlose Dienst PeerJS genutzt, der nur Code und Verbindungsdaten sieht; die Spielzüge gehen danach direkt von Handy zu Handy. Details in PRUEFBERICHT.txt.

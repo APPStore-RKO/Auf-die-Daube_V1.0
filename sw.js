@@ -1,5 +1,5 @@
 // Offline-Speicher: erst Netz (damit Updates ankommen), sonst gespeicherte Version.
-const CACHE = 'aufdiedaube-fun-pro-2.5';
+const CACHE = 'aufdiedaube-fun-pro-2.6';
 const DATEIEN = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
