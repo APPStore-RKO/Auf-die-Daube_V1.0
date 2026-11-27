@@ -1,1 +1,19 @@
-V2.1: JavaScript-Syntax Node.js OK. Chromium (HTML via set_content): vier Fotos geladen, Einzeltraining gestartet, Fotomodus 0, Schuss gestartet, keine JavaScript-Fehler. Physik ohne Hindernisse bei 8 m/s und 1,5 m/s²: schnell 27,3504 m; mittel 21,3333 m; langsam 16,6667 m. Direkter file:// Test durch Testumgebung blockiert. Kein vollständiger Turnier-, Windows- oder PWA-Test.
+RKO Software – Auf die Daube FUN PRO V2.3 FINAL
+27.11.2026
+
+Praxistest laut Anwender: 10/10 bestanden. Kein Verbesserungsbedarf gemeldet.
+OK – Originalgrafik im kleinen Zielfeld
+OK – Originalgrafik im 2D-Schussfeld
+OK – Originalgrafik im großen Messfeld
+OK – Messkreis und Bestlagen
+OK – Position und Größe der Eisstöcke
+OK – Automatisches Vollbild am PC
+OK – Manuelle Namensvergabe
+OK – Smartphone-Darstellung
+OK – Alle drei Laufplatten
+OK – Vereinscenter und Wettbewerbe
+
+Technische Abschlussprüfung: JavaScript-Syntax OK; ZIP-Integrität OK; HTML unverändert gegenüber V2.3.
+SHA256 HTML: 6eb952ca9e0fd62baba529d82f61afcfe39601d0b83c6b94bd67687d5c561fd7
+
+Nicht separat geprüft: Live-Veröffentlichung, vollständige Langzeitstabilität, technische Lizenzintegration.

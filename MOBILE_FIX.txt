@@ -1,0 +1,1 @@
+V2.3.1: Dynamischer sichtbarer Spielbereich, kompakte mobile Bedienung, Messdialog, Mindestgroesse Stockmarker, Cache-Version. Smartphone-Praxistest offen.
