@@ -1,0 +1,72 @@
+AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN IN V2.4 UND V2.5
+27.11.2026
+
+GEPRÜFT
+  Auf_die_Daube_FUN_PRO_V2.3.zip, Browser mit Handygröße 375 x 812 und PC 1280 x 720.
+  Nicht geprüft: echtes Handy, Safari/iPhone, Vereinscenter, Meisterschaft,
+  Challenges, Import/Export im Detail.
+
+BEFUNDE V2.3 - HANDY
+  1. Halle als starres Foto, per "contain" eingepasst. Im Hochformat bleibt oben
+     und unten Schwarz, Stöcke und Zielfeld sind sehr klein.
+  2. In der Bedienleiste stehen Maß/Schuss, "2D / Perspektive", "Zielfeld" und
+     "Pause" in einer Zeile. Maß/Schuss ist dadurch nur 14 Pixel breit und
+     praktisch nicht bedienbar.
+  3. Spiel gegen den Computer startet erst nach Eingabe zweier Namen. Die Felder
+     sind am Handy sehr klein, ohne Namen kein Spielstart.
+  4. sw.js hat noch den Cache-Namen der Version 2.2 und fragt nicht beim Server
+     nach. Installierte Handys zeigen deshalb nach einem Update weiter die alte
+     Version.
+  5. TESTPROTOKOLL.txt meldet "Smartphone-Darstellung OK" und 10/10 bestanden.
+     Das trifft nicht zu; das Protokoll beruht laut Text auf Anwenderangaben.
+
+BEFUNDE V2.3 - SONSTIGES (nicht geändert)
+  6. index.html ist 3,1 MB groß, davon 2,9 MB eingebettete Fotos. Lädt am
+     Handy langsam und braucht viel Speicher.
+  7. Firmenlogo auf den Fotos sichtbar. Vor Veröffentlichung Rechte klären.
+  8. V2.3 baut auf einem älteren Stand auf. Nicht enthalten sind: Bodenbelag
+     schnell/mittel/langsam als Einstellung, Plattenfarben gelb/hellblau/violett
+     mit unterschiedlichem Wegschießen (V1.5), perspektivische Fahrt durch die
+     Halle (V1.4).
+  9. Neue Funktionen werden durch nachträgliches Überschreiben bestehender
+     Funktionen eingehängt (spielStart, hud, blattZeigen, statistikEnde) und
+     stehen als lange Einzeiler im Code. Das macht Fehler schwer auffindbar.
+ 10. Im Querformat (PC) wird das Hochformat-Foto mittig mit breiten dunklen
+     Rändern gezeigt. Bewusst unverändert gelassen.
+
+ÄNDERUNGEN V2.4
+  - Handy (Hochformat): Fotos füllen den Bildschirm. Beim Zielen liegt der
+    Abspielpunkt knapp über der Bedienleiste, in der Nahansicht das Zielfeld
+    in der Mitte. PC und Querformat unverändert.
+  - Handy: Zusatzknöpfe kurz beschriftet ("2D", "Feld"), Maß/Schuss bekommt
+    wieder Platz (166 statt 14 Pixel). Am PC bleiben die langen Beschriftungen.
+  - Spiel gegen den Computer startet sofort: "Team 1" gegen "PC".
+  - sw.js: neuer Cache-Name, fragt immer beim Server nach neuen Dateien.
+  - Versionsangaben auf V2.4.
+
+TEST V2.4 (Browser, Handygröße 375 x 812)
+  OK  Menü, "Gegen den Computer spielen" startet ohne Namen
+  OK  Foto füllt den Bildschirm, Abspielpunkt bei 618 px über der Leiste (688 px)
+  OK  Zielen per Ziehen, Schuss läuft, Nahansicht mit Zielfeld mittig
+  OK  Computer schießt, Messansicht und Wertungsblatt
+  OK  PC 1280 x 720: Darstellung wie V2.3, keine Fehler in der Konsole
+
+ÄNDERUNGEN V2.5 (aus V1.5 nachgerüstet, Befund 8)
+  - Bodenbelag schnell / mittel / langsam in den Einstellungen statt Zufall.
+    Gilt für alle Stöcke, steht oben auf der Tafel.
+  - Fehler aus V2.3 behoben: Der Boden wurde beim Maß doppelt eingerechnet und
+    hob sich auf. Jetzt läuft der Stock bei gleichem Zug auf schnellem Boden
+    weiter und auf langsamem kürzer.
+  - Kraftskala reicht für alle Kombinationen; das blaue Zielfeld wandert mit
+    Platte und Boden. Tastatur (Enter) und 2D-Ansicht rechnen gleich.
+  - Platten gelb (schnell), hellblau (mittel), violett (langsam). Ein liegender
+    Stock wird je nach Platte verschieden weit weggeschossen.
+  - Auswahl zeigt "rutscht weg", "normal", "liegt fest", dazu eine Meldung.
+
+TEST V2.5 (Browser, Handygröße 375 x 812)
+  OK  Zielhilfe = echter Lauf in allen 6 geprüften Kombinationen (0,1 m)
+  OK  Gleicher Zug, Boden mittel: gelb 32,7 m, hellblau 24,5 m, violett 18,8 m
+  OK  Sanfter Treffer, Boden mittel: gelb rutscht 3,9 m, hellblau 2,1 m,
+      violett 1,2 m
+  OK  Einstellung Bodenbelag, Tafel zeigt "Boden langsam", Plattenfarben
+  OK  Computer spielt mit allen Platten, keine Fehler in der Konsole
