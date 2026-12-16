@@ -1,4 +1,4 @@
-AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN BIS V2.6
+AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN BIS V3.2
 27.11.2026
 
 GEPRÜFT
@@ -103,3 +103,165 @@ TEST V2.6 (zwei Browser-Tabs als Handy A und B, über PeerJS)
   OK  Gegner verlässt das Spiel: Hinweis "Verbindung getrennt"
   OK  Verbindungsseite in Handygröße 375 x 812
   Nicht geprüft: zwei echte Handys, Mobilfunk, iPhone/Safari.
+
+
+NEU IN V3.0: PC-VERSION (eine Codebasis für Handy und PC)
+  Der PC-Modus schaltet sich ein, wenn eine Maus und ein Fenster ab 900 x 560
+  Bildpunkten erkannt werden (Einstellungen "Bildschirm": Automatisch/PC/Handy).
+  Physik, Wertung und Duell-Nachrichten sind unverändert, deshalb funktioniert
+  das Online-Duell auch PC gegen Handy und mit Geräten, die noch V2.6 haben.
+  Ansicht
+  - "Anzeigegröße am PC": Auto (100-150 % je nach Monitor), 100, 125, 150 %.
+    Skaliert Tafel, Bedienleiste, Seiten, Wertungsblatt, Kraftskala und Karte.
+  - Breitbild: Das Hallenfoto bleibt unverzerrt in der Mitte, die Ränder füllt
+    eine abgedunkelte, unscharfe Fassung des Fotos. Kraftskala und Karte rücken
+    an das Foto heran.
+  Maus
+  - Fester Zugweg 450 Bildpunkte für die volle Kraft (vorher 30 % der
+    Fensterhöhe): 6,9 cm Auslauf je Bildpunkt, Richtung 0,017° je Bildpunkt.
+  - Umschalttaste = Feinmodus (ein Viertel): 1,7 cm bzw. 0,004° je Bildpunkt.
+  - Bei gedrückter Maustaste: Mausrad oder Pfeil auf/ab = Kraft ±10 cm,
+    Pfeil links/rechts = Richtung ±0,1°.
+  - Anzeige beim Ziehen: Auslauf, Abstand zur Daube, Richtung in Grad
+    (bei "Zielhilfe: Nur Richtung" nur die Kraft in Prozent).
+  - Wahlweise zweistufig: erst Richtung fixieren, dann Kraft. Rechtsklick
+    setzt die Richtung zurück.
+  - Das Schwanken der Hand bleibt. Nur am PC in Stufe "leicht" und nicht im
+    Duell ist es um ein Viertel geringer.
+  Sichtbarkeit
+  - "Helligkeit Halle": dunkler / normal / heller (nur das Hintergrundfoto).
+  - "Stöcke hervorheben" (Standard ein): Lichtschein in Teamfarbe unter dem
+    Stock, Rand in Teamfarbe, hellerer Stockkörper, Daube mit gelbem Ring. Ist
+    ein Stock kleiner als 7 Bildpunkte, wird er als Marke in Mindestgröße
+    gezeigt. Die beste Lage hat eine Marke "1".
+  - Lupe (Taste Z oder Knopf "Lupe"): große Karte des Zielfelds mit
+    Ziellinie, nur am PC.
+  Online gegeneinander
+  - Menü heißt jetzt "Online gegeneinander": Handy oder PC, auch an
+    verschiedenen Orten, Code per Anruf oder WhatsApp.
+  - Versionsprüfung beim Verbinden: Passen die Versionen nicht zusammen,
+    erscheint ein klarer Hinweis statt eines stillen Auseinanderlaufens.
+    V2.6 und V3.0 sind zueinander passend.
+
+TEST V3.0 (Browser)
+  OK  1920 x 1080: PC-Modus, Anzeigegröße auto 127 %, Ränder gefüllt
+  OK  1366 x 768: Anzeigegröße 100 %, Leiste und Karte passen
+  OK  3440 x 1440: 150 %, Kraftskala und Karte neben dem Foto
+  OK  375 x 812 (Handy): kein PC-Modus, Lupe aus, Touch wie V2.6
+  OK  Maus: Feinmodus = 1/4, Rad = 10 cm, Pfeil = 0,1°, Platte bleibt beim
+      Ziehen, Mausrad ohne Taste wechselt weiter die Platte
+  OK  Zweistufig: Richtung fixiert (1,0° rechts), zweiter Zug schießt,
+      Rechtsklick setzt zurück
+  OK  Helligkeit Halle: mittlere Bildhelligkeit 52 / 85 / 119
+  OK  Wertungsblatt am PC rechts neben dem Zielfeld
+  OK  Duell PC (1920 x 1080, Maus) gegen Handy-Tab (Touch): gleiche Endlage
+      auf beiden Seiten; Versionsprüfung lehnt fremdes Protokoll mit Hinweis
+      ab, akzeptiert V2.6
+  OK  Keine Fehler in der Konsole
+  Nicht geprüft: echter Monitor mit echter Maus (nur nachgestellte
+  Mausereignisse), zwei Geräte an verschiedenen Orten, iPhone/Safari.
+
+SETUP V3.0.0 (_exe\Auf-die-Daube_Setup_V3.0.0.exe, 3,3 MB)
+  OK  Installieren ohne Administratorrechte, Startmenü und Desktop-Symbol
+  OK  Aktualisieren von V1.5: alte Hallenbilder entfernt, Einstellungen bleiben
+  OK  Start öffnet eigenes Edge-Fenster "Auf die Daube FUN PRO V3.0"
+  OK  Entfernen: Ordner, Startmenü, Desktop-Symbol und Registry sauber weg
+  Quellen: Windows_Setup_V3 (build_setup.ps1 baut aus Auf_die_Daube_FUN_PRO_V3.0)
+
+
+NEU IN V3.1: NEUE HALLENFOTOS, KAMERAFAHRT, PLATTEN MIT SHORE
+  Fotos (iPhone 16 Pro, Weitwinkel, 14.12.2026)
+  - PC: IMG_2371 (Abspielansicht) und IMG_2372 (Bahnmitte) eingemessen, jeweils
+    über die Feldecken (Spielfeld 3 x 6 m). Gegenprobe: Das ferne Feld liegt im
+    Abspielfoto bei 21,85 m, die Abspielstelle wurde auf 0,35 m im nahen Feld
+    gelegt, damit das Zielfeld genau 21,5-27,5 m entspricht.
+  - Die echten Dauben auf den Fotos wurden herausretuschiert (sonst stünde nach
+    einem Treffer eine zweite Daube im Bild).
+  - PC-Fotos liegen als eigene Dateien in halle_pc/ und werden nur am PC geladen
+    (2,7 MB); das Handy lädt sie nicht.
+  - Handy: bisherige Fotos bleiben. Grund: Auf den neuen Weitwinkel-Fotos ist
+    das Zielfeld am Handy nur ca. 46 statt 127 Bildpunkte breit.
+  - Menü am PC: die beiden Querformat-Fotos IMG_2369/2370, bildschirmfüllend.
+  Kamerafahrt (Vorlage: Video IMG_2373 vom Abschuss bis zum Zielfeld)
+  - PC: Zielen mit dem Foto aus der Bahnmitte (Zielfeld 288 statt 162 Bildpunkte
+    breit bei 1920 x 1080, ganze Bildschirmbreite). Beim Abspielen weiche
+    Überblendung zur Ansicht von hinten, ruhige Fahrt (Zoom bis ca. 2-fach) auf
+    das Zielfeld zu, ab 14 m Überblendung auf das nähere Foto, weiter bis 1,8-fach.
+  - Handy: dieselbe Fahrt über die bisherigen Fotos (Zoom bis 1,4-fach) und
+    weiche Überblendung bei 20,5 m statt harter Schnitt.
+  - Eisbahn: Kamera fährt stufenlos hoch statt Sprung bei 13 m.
+  - Alle Übergänge geglättet (ca. 0,2 s); bei "Bewegung reduzieren" sofort.
+  Platten
+  - Shore-Härte angezeigt: Gelb 53-55 (schnell), Blau 45-47 (mittel),
+    Violett 39-41 (langsam, bleibt im Feld liegen). Mittel jetzt Blau statt
+    Hellblau. Laufverhalten unverändert (Einschätzung vom Verein bestätigt).
+  Sonstiges
+  - Manifest mit crossorigin="use-credentials" (für Cloudflare Access).
+  - Physik und Duell-Nachrichten unverändert: V3.1 spielt online mit V3.0/V2.6.
+  Nicht in V3.1 (nächste Version): Wappeln, echte Geräusche.
+
+TEST V3.1 (Browser)
+  OK  Einmessung: Stock bei 8,7 m zwischen nahem Feld und Zielfeld, bei 22,1 m
+      an der Vorderkante des Zielfelds (beide Fotos)
+  OK  PC 1920 x 1080: Menü bildschirmfüllend, Zielen mit Zielfeld 288 px,
+      Fahrt A (Zoom 1,0 -> 1,95) -> Überblendung -> B (Zoom bis 1,84)
+  OK  PC 1366 x 768: Zielfeld 206 px, Spiel gegen den Computer
+  OK  Handy 375 x 812: keine PC-Fotos geladen, Fahrt mit Zoom, Touch wie bisher
+  OK  Keine Fehler in der Konsole (nur Vibrations-Hinweise der Testklicks)
+  Nicht geprüft: echter Monitor und echte Maus, iPhone, Online-Duell V3.1
+  gegen V3.0 an zwei Geräten (Nachrichten unverändert).
+
+
+NEU IN V3.2: WAPPELN, SCHUSS NACH SHORE, ANSICHT VOM ABSCHUSS (PC)
+  Markierungen
+  - Entfernt: gelber Daubenpunkt, farbige Ersatzpunkte für weit entfernte
+    Stöcke, Marke "1" über der besten Lage. Lichtschein und Rand in
+    Teamfarbe bleiben (Einstellung "Stöcke hervorheben").
+  Wappeln (dritte Schussart neben Maß und Schuss)
+  - Der Stock wird mit Drall abgegeben und läuft im Bogen. Drall links/rechts
+    in 3 Stufen (←3 … 3→), am PC auch Tasten W, Q, E.
+  - Bogen bei einem Maß auf 24,5 m, Boden mittel:
+        Stufe       1       2       3
+        Violett   0,26 m  0,52 m  0,77 m
+        Blau      0,34 m  0,67 m  1,00 m
+        Gelb      0,45 m  0,89 m  1,34 m
+    (schnelle Platte läuft länger und biegt deshalb stärker). Werte vorläufig,
+    Feinabstimmung mit Erfahrungen aus dem Verein.
+  - Zielhilfe und Karte zeigen die gebogene Bahn. Test: Wurf landet genau am
+    Endpunkt der Vorschau (0,91 / 23,43 m).
+  - Nach einem Treffer bleibt nur 30 % des Dralls.
+  - Der Computer probiert Wappel-Würfe aus (6 zusätzliche Kandidaten).
+  - Online-Duell: Drall wird mitgesendet.
+  Schuss nach Shore
+  - Nach einem Treffer bremst jeder Stock (Schütze und getroffener) mit
+    seiner Platte: Violett bleibt eher im Feld liegen, Gelb rutscht weiter.
+    Beispiel harter Schuss auf einen liegenden Stock: getroffener Stock
+    Gelb 56,6 m, Blau 42,2 m, Violett 34,3 m (Endpunkt).
+  - Am PC zeigt die Anzeige beim Schuss die Geschwindigkeit am Ziel je Platte.
+  PC: Ansicht vom Abschuss (neuer Standard)
+  - Gezielt wird vom Abspielplatz aus, wie der Schütze die Bahn sieht. Das
+    Weitwinkel-Foto wird 1,8-fach vergrößert (entspricht der 1x-Kamera bzw.
+    dem Auge): Halle bildschirmfüllend ohne Ränder, Zielfeld 228 px breit
+    bei 1920 x 1080. Abspielfoto dafür in voller Auflösung (3024 px).
+  - Beim Lauf bleibt der Blick am Abspielplatz und folgt dem Stock leicht
+    (bis 1,3-fach); der Stock ist ab ca. 3,7 m im Bild.
+  - Einstellungen: "PC: Ansicht beim Zielen" (Vom Abschuss / Bahnmitte) und
+    "PC: Kamera beim Lauf" (Mitschauen / Fahrt / Fest).
+  Handy
+  - Drall-Auswahl in eigener Zeile, Pause als "II".
+  Verträglichkeit
+  - Physik geändert: Online-Duell nur mit V3.2. Ältere Versionen bekommen den
+    Hinweis "Versionen passen nicht zusammen" (Netz-Protokoll 2).
+  Nicht in V3.2: echte Geräusche (kommen, sobald die Hallenaufnahmen da sind).
+
+TEST V3.2 (Browser)
+  OK  Wappel-Bogen je Platte und Stufe (Tabelle oben), Vorschau = Wurf
+  OK  Treffer nach Shore (Werte oben)
+  OK  Keine Markierungspunkte mehr, Lichtschein/Rand vorhanden
+  OK  PC 1920 x 1080: Ansicht vom Abschuss, Lauf mit Mitschauen; alle
+      6 Kombinationen aus Ansicht und Kamera fehlerfrei
+  OK  PC 1366 x 768: Leiste mit Drall in einer Zeile, kein Überlauf
+  OK  Handy 375 x 812: Leiste in drei Zeilen, nichts überlappt
+  OK  Computer (Meister) spielt fehlerfrei, nutzt Wappeln
+  Nicht geprüft: echter Monitor/Maus, iPhone, Online-Duell V3.2 an zwei
+  Geräten (Nachricht um den Drall erweitert).

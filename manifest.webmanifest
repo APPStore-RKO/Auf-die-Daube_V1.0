@@ -1,7 +1,7 @@
 {
-  "name": "Auf die Daube FUN PRO V2.6",
+  "name": "Auf die Daube FUN PRO V3.2",
   "short_name": "Daube",
-  "description": "Stockschießen für das Handy: gegen den Computer, zu zweit oder im Turnier.",
+  "description": "Stockschießen für Handy und PC: gegen den Computer, zu zweit, online oder im Turnier.",
   "lang": "de",
   "start_url": "./index.html",
   "scope": "./",
