@@ -16,7 +16,7 @@
 <link rel="icon" href="icon-192.png">
 <!--INHALT-ANFANG-->
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Auf die Daube FUN PRO V3.2</title>
+<title>Auf die Daube FUN PRO V3.3</title>
 <style>
 /* Aufbau: eine Handy-Bildschirmseite, Bahn als Vollbild-Canvas, Anzeigetafel oben,
    Wertungsblatt (Kehre 1-6, Su.) als wiederkehrendes Element. Ein dunkler Look
@@ -192,7 +192,7 @@ body.pc #bahn { cursor: crosshair; }
       <button class="haupt" id="mKi">Gegen den Computer spielen</button>
       <button id="mZwei">Zu zweit am PC / Handy</button>
       <button id="mDuell">Online gegeneinander<small class="dim" style="display:block;font-weight:400">Handy oder PC, auch an verschiedenen Orten</small></button>
-      <button class="haupt" id="mClub">Vereinscenter · Wettbewerbe</button><button id="mTurnier">Turnier</button><button id="mTraining">Einzeltraining</button><button id="mChallenge">20 Challenges</button><button id="mStats">Statistik / Bestenliste</button><button id="mResume" hidden>Spiel fortsetzen</button><div class="reihe"><button id="mExport">Sicherung exportieren</button><button id="mImport">Importieren</button></div><small>FUN PRO V3.2 · Handy und PC</small>
+      <button class="haupt" id="mClub">Vereinscenter · Wettbewerbe</button><button id="mTurnier">Turnier</button><button id="mTraining">Einzeltraining</button><button id="mChallenge">20 Challenges</button><button id="mStats">Statistik / Bestenliste</button><button id="mResume" hidden>Spiel fortsetzen</button><div class="reihe"><button id="mExport">Sicherung exportieren</button><button id="mImport">Importieren</button></div><small>FUN PRO V3.3 · Handy und PC</small>
       <div class="reihe"><button class="leise" id="mEinst">Einstellungen</button><button class="leise" id="mRegeln">Regeln</button><button class="leise" id="mVoll">Vollbild</button></div>
     </div>
   </div></section>
@@ -201,7 +201,7 @@ body.pc #bahn { cursor: crosshair; }
     <h2>Einstellungen</h2>
     <div class="feld"><label for="eName">Name deiner Mannschaft</label><input type="text" id="eName" maxlength="18" autocomplete="off"></div>
     <div class="feld"><label for="eName2">Gegner beim Spiel zu zweit</label><input type="text" id="eName2" maxlength="18" autocomplete="off"></div>
-    <div class="feld"><span class="lbl">Stärke des Computers</span><div class="wahl" data-einst="stufe"><button data-w="leicht">Leicht</button><button data-w="hobby">Hobby</button><button data-w="mittel">Verein</button><button data-w="schwer">Profi</button><button data-w="meister">Meister</button></div></div>
+    <div class="feld"><span class="lbl">Stärke des Computers (ab Verein spielt er taktisch: Vorlage, Hinterleger, Daube verschieben, denkt den Gegenzug mit)</span><div class="wahl" data-einst="stufe"><button data-w="leicht">Leicht</button><button data-w="hobby">Hobby</button><button data-w="mittel">Verein</button><button data-w="schwer">Profi</button><button data-w="meister">Meister</button></div></div>
     <div class="feld"><span class="lbl">Kehren je Spiel (BÖE-Turnier immer 6)</span><div class="wahl" data-einst="kehren"><button data-w="2">2</button><button data-w="4">4</button><button data-w="6">6</button></div></div>
     <div class="feld"><span class="lbl">Bodenbelag (Halle und Eis)</span><div class="wahl" data-einst="boden"><button data-w="schnell">schnell<small>läuft weit</small></button><button data-w="mittel">mittel</button><button data-w="langsam">langsam<small>bremst stark</small></button></div></div>
     <div class="feld"><span class="lbl">Stockpunkte je Kehre</span><div class="wahl" data-einst="zaehl"><button data-w="eins">1 je Stock<small>1, 2, 3 oder 4</small></button><button data-w="ifi">3 + 2 je Stock<small>3, 5, 7 oder 9</small></button></div></div>
@@ -1400,7 +1400,7 @@ function menueFotoPC(jetzt) {
 // 11. PC-MODUS (V3.0): Anzeigegröße, Maussteuerung, Sichtbarkeit
 // Nur var und function: groesse() ruft pcAnpassen() schon beim Laden auf.
 // ============================================================
-var APP_VERSION = '3.2', NETZ_PROTOKOLL = 2;   // 2: Wappeln und Platten nach Treffer (andere Physik als V3.1)
+var APP_VERSION = '3.3', NETZ_PROTOKOLL = 2;   // 2: Wappeln und Platten nach Treffer (andere Physik als V3.1)
 // Maus: 450 Bildpunkte Zugweg für die volle Kraft (31 m), 260 Bildpunkte für 4,5° Richtung
 var MAUS = { weg: 450, seite: 260, fein: 0.25 };
 var PC = { fix: null, letzt: null, sx: 0, sy: 0 };
@@ -1635,6 +1635,149 @@ function pcFahrtVariante(q, A, B, start, bRahmen, laeuft, s) {
     if (hinten && s < q.wechsel) return auge(AUGE * (1 + 0.12 * glatt(s / q.wechsel)));   // 'ruhig': erst vom Abspielplatz, dann näheres Foto
     return null;   // weiter wie V3.1
 }
+
+// ============================================================
+// 15. TAKTIK-KI (V3.3) – für die Stärken Verein, Profi und Meister
+// Der Computer beurteilt die Lage, probiert gezielt Spielzüge aus
+// (Maß, Vorlage, Hinterleger, Schuss, Daube verschieben, Wappeln,
+// passende Platte) und denkt bei den besten Zügen die Antwort des
+// Gegners mit. Führt er, spielt er sicher; liegt er zurück, riskiert er mehr.
+// Leicht und Hobby spielen wie bisher.
+// ============================================================
+var TAKTIK = {
+    stufen: ['mittel', 'schwer', 'meister'],
+    proben: { mittel: 2, schwer: 3, meister: 3 },        // Würfe je Zug mit Streuung
+    vorausschau: { mittel: 3, schwer: 5, meister: 7 },   // so viele beste Züge mit Gegenantwort
+    antwortTrifft: 0.45                                   // Anteil, mit dem der Gegner seine beste Antwort trifft (getestet: 0,45 besser als 0,3 und 0,6)
+};
+function mittelwert(v) { return v.reduce((a, b) => a + b, 0) / v.length; }
+function streuung(v) { const m = mittelwert(v); return Math.sqrt(mittelwert(v.map(x => (x - m) * (x - m)))); }
+
+// Eigene Stöcke auf der Linie vor einem Stock (Vorlage / Schutzstock)
+function schutzZahl(k, team, b) {
+    const L = Math.hypot(b.x, b.z), ux = b.x / L, uz = b.z / L; let n = 0;
+    for (const s of gueltige(k)) {
+        if (s === b || s.team !== team) continue;
+        const t = s.x * ux + s.z * uz, q = Math.abs(s.x * uz - s.z * ux);
+        if (t < L - 0.35 && t > L - 4 && q < 0.28) n++;
+    }
+    return Math.min(n, 2);
+}
+// Eigener Stock knapp hinter der Daube (Hinterleger)
+function hinterZahl(k, team) {
+    const d = daubeVon(k);
+    return gueltige(k).some(s => s.team === team && s.z > d.z + 0.2 && Math.hypot(s.x - d.x, s.z - d.z) < 1.3) ? 1 : 0;
+}
+// Bewertung einer Lage aus Sicht von team; rest = Stöcke, die danach noch übrig sind
+function bewerteTaktik(k, team, zaehl, rest) {
+    const p = stockpunkte(k, zaehl), a = abstaende(k), g = 1 - team;
+    const mein = a.find(x => x.team === team), sein = a.find(x => x.team === g);
+    const dm = mein ? mein.d : 4, ds = sein ? sein.d : 4;
+    let w = (p[team] - p[g]) + 0.6 * Math.tanh(ds - dm) - 0.2 * Math.min(dm, 3)
+        + 0.05 * (a.filter(x => x.team === team).length - a.filter(x => x.team === g).length);
+    const ichVorn = mein && (!sein || ds - dm >= EPS);
+    if (ichVorn && rest[g] > 0) w += 0.28 * schutzZahl(k, team, mein.b) + 0.1 * hinterZahl(k, team);   // Bestlage absichern lohnt nur, solange der Gegner noch schießen kann
+    if (!ichVorn && sein && rest[team] > 0) w -= 0.22 * schutzZahl(k, g, sein.b);                       // gegnerische Vorlage erschwert das Wegschießen
+    return w;
+}
+// Zusätzliche Spielzüge zu den bisherigen Kandidaten
+function taktikKandidaten(k, team, eis) {
+    const liste = kiKandidaten(k, team, eis), d = daubeVon(k), a = abstaende(k);
+    const mein = a.find(x => x.team === team), sein = a.find(x => x.team !== team), L = Math.hypot(d.x, d.z);
+    // Vorlage: vor die Daube oder vor den eigenen besten Stock, im Zielfeld
+    for (const z of mein ? [d, mein.b] : [d]) {
+        const Lz = Math.hypot(z.x, z.z);
+        for (const vor of [1.0, 1.8, 2.6]) {
+            const t = Lz - vor, x = z.x * t / Lz, zz = z.z * t / Lz;
+            if (zz < FELD.vorne + 0.2) continue;
+            for (const pl of ['langsam', 'mittel']) liste.push({ w: Math.atan2(x, zz), weg: t, mass: true, pl, zug: 'vorlage' });
+        }
+    }
+    // Hinterleger
+    for (const hz of [0.7, 1.1]) for (const dx of [-0.15, 0.15]) {
+        const x = d.x + dx, z = d.z + hz;
+        if (z < FELD.hinten - 0.3) liste.push({ w: Math.atan2(x, z), weg: Math.hypot(x, z), mass: true, pl: 'langsam', zug: 'hinterleger' });
+    }
+    // Daube verschieben: mit etwas mehr Länge auf die Daube
+    for (const dx of [-0.05, 0, 0.05]) for (const mehr of [1.2, 2.2])
+        liste.push({ w: Math.atan2(d.x + dx, d.z), weg: L + mehr, mass: true, pl: 'mittel', zug: 'daube' });
+    // Schuss mit weicher Platte: gegnerische Bestlage weg, eigener Stock bleibt eher liegen
+    if (sein) for (const dx of [-0.06, 0.06]) liste.push({ w: Math.atan2(sein.b.x + dx, sein.b.z), v: 10.5 * ORT.vf, pl: 'langsam', zug: 'schuss' });
+    return liste;
+}
+// Wenige, typische Antworten des Gegners (für das Vorausdenken)
+function antwortKandidaten(k, team) {
+    const d = daubeVon(k), liste = [];
+    for (const dz of [-0.1, 0.15]) for (const dx of [-0.15, 0, 0.15]) liste.push({ w: Math.atan2(d.x + dx, d.z + dz), weg: Math.hypot(d.x + dx, d.z + dz), mass: true, pl: 'mittel' });
+    for (const b of gueltige(k)) if (b.team !== team) for (const dx of [-0.08, 0.08]) liste.push({ w: Math.atan2(b.x + dx, b.z), v: 11 * ORT.vf, pl: 'mittel' });
+    for (const dr of [-2, 2]) { const x = d.x - Math.sign(dr) * 0.6; liste.push({ w: Math.atan2(x, d.z), weg: Math.hypot(x, d.z), mass: true, pl: 'mittel', dr }); }
+    return liste;
+}
+function probeWurf(k, team, c, stufe, eis, genau) {
+    const t = kopie(k), s = genau ? { winkel: c.w, v: c.mass ? vFuer(c.weg, eis * PLATTEN[c.pl].f) : c.v, pl: c.pl, dr: c.dr || 0 } : kiStreue(c, stufe, eis);
+    abspielen(t, team, s.winkel, s.v, s.pl, s.dr || 0); simuliere(t, eis);
+    return t;
+}
+// Beste Antwort des Gegners auf eine Lage, bewertet aus Sicht von ich
+function gegenAntwort(k, gegner, ich, eis, zaehl, rest) {
+    const r2 = rest.slice(); r2[gegner]--; let min = Infinity;
+    for (const c of antwortKandidaten(k, gegner)) min = Math.min(min, bewerteTaktik(probeWurf(k, gegner, c, 'meister', eis, true), ich, zaehl, r2));
+    return min;
+}
+// Das eigentliche Nachdenken; als Generator, damit es in Häppchen laufen kann und nichts ruckelt
+function* taktikDenken(k, rest, team, stufe, eis, zaehl, fuehrung, kehrenRest, erg) {
+    const kand = taktikKandidaten(k, team, eis), n = TAKTIK.proben[stufe] || 2, K = TAKTIK.vorausschau[stufe] || 0;
+    const risiko = Math.max(-0.4, Math.min(0.4, fuehrung / (2 * Math.max(1, kehrenRest))));   // >0 vorne: Streuung meiden, <0 hinten: Streuung suchen
+    const restNach = rest.slice(); restNach[team]--;
+    const werte = [];
+    for (let i = 0; i < kand.length; i++) {
+        const v = [];
+        for (let j = 0; j < n; j++) v.push(bewerteTaktik(probeWurf(k, team, kand[i], stufe, eis, j === 0), team, zaehl, restNach));
+        werte.push({ c: kand[i], w: mittelwert(v) - risiko * streuung(v) });
+        yield;
+    }
+    werte.sort((a, b) => b.w - a.w);
+    if (K > 0 && restNach[1 - team] > 0) {
+        const beste = werte.slice(0, K);   // nur diese werden vorausgedacht und untereinander verglichen
+        for (const e of beste) {
+            const v = [];
+            for (let j = 0; j < 2; j++) {
+                const t = probeWurf(k, team, e.c, stufe, eis, j === 0), direkt = bewerteTaktik(t, team, zaehl, restNach);
+                // Muss danach der Gegner (er hat keine Bestlage)? Dann seine beste Antwort mitrechnen.
+                const nach = naechstesTeam(t, restNach, team, team);
+                v.push(nach === 1 - team ? TAKTIK.antwortTrifft * gegenAntwort(t, 1 - team, team, eis, zaehl, restNach) + (1 - TAKTIK.antwortTrifft) * direkt : direkt);
+                yield;
+            }
+            e.w = 0.35 * e.w + 0.65 * (mittelwert(v) - risiko * streuung(v));
+        }
+        beste.sort((a, b) => b.w - a.w);
+        erg.c = beste[0].c;
+        return;
+    }
+    erg.c = werte[0].c;
+}
+function taktikLage(g, team) {
+    const s = t => (g.karte && g.karte[t] || []).reduce((a, b) => a + b, 0);
+    return { fuehrung: s(team) - s(1 - team), kehrenRest: Math.max(1, (g.kehren || 6) - (g.kehre || 1) + 1) };
+}
+// Synchron (für Tests) und in Häppchen (im Spiel, max. ca. 12 ms je Bild)
+function taktikWahl(k, rest, team, stufe, eis, zaehl, fuehrung = 0, kehrenRest = 6) {
+    const erg = {}; for (const _ of taktikDenken(k, rest, team, stufe, eis, zaehl, fuehrung, kehrenRest, erg)); return kiStreue(erg.c, stufe, eis);
+}
+function taktikAsync(g, team) {
+    return new Promise(resolve => {
+        const lage = taktikLage(g, team), erg = {};
+        const it = taktikDenken(g.koerper, g.rest.slice(), team, g.stufe, g.eis.a, g.zaehl, lage.fuehrung, lage.kehrenRest, erg);
+        (function weiter() {
+            if (G !== g) { resolve(null); return; }
+            const t0 = performance.now(); let r;
+            do { r = it.next(); } while (!r.done && performance.now() - t0 < 12);
+            if (r.done) resolve(kiStreue(erg.c, g.stufe, g.eis.a)); else setTimeout(weiter, 0);
+        })();
+    });
+}
+var kiAsyncEinfach = kiAsync;
+kiAsync = function (g, team) { return TAKTIK.stufen.includes(g.stufe) ? taktikAsync(g, team) : kiAsyncEinfach(g, team); };
 
 requestAnimationFrame(bild);
 </script>

@@ -1,4 +1,4 @@
-AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN BIS V3.2
+AUF DIE DAUBE FUN PRO - PRÜFBERICHT V2.3, ÄNDERUNGEN BIS V3.3
 27.11.2026
 
 GEPRÜFT
@@ -265,3 +265,37 @@ TEST V3.2 (Browser)
   OK  Computer (Meister) spielt fehlerfrei, nutzt Wappeln
   Nicht geprüft: echter Monitor/Maus, iPhone, Online-Duell V3.2 an zwei
   Geräten (Nachricht um den Drall erweitert).
+
+
+NEU IN V3.3: TAKTIK-KI (Computer ab Stärke Verein)
+  Der Computer spielt auf den Stärken Verein, Profi und Meister taktisch;
+  Leicht und Hobby spielen wie bisher. Physik unverändert, Online-Duell mit
+  V3.2 verträglich.
+  - Lage erkennen: Bestlage, zählende Stöcke, Schutzstöcke, verbleibende
+    Stöcke beider Mannschaften, Spielstand und restliche Kehren.
+  - Spielzüge: Maß, Vorlage (vor Daube oder eigene Bestlage, 1,0/1,8/2,6 m,
+    nur im Zielfeld), Hinterleger, Schuss (auch mit weicher Platte zum
+    Liegenbleiben), Daube verschieben, Wappeln, Plattenwahl.
+  - Bewertung: Stockpunkte, Abstand zur Daube, Absicherung der eigenen
+    Bestlage (zählt nur, solange der Gegner noch Stöcke hat), gegnerische
+    Vorlagen als Nachteil.
+  - Vorausdenken: Bei den besten 3 (Verein), 5 (Profi) bzw. 7 (Meister)
+    Zügen wird die beste Antwort des Gegners mitgerechnet, wenn er als
+    Nächster schießen muss (Annahme: trifft zu 45 %).
+  - Spielverständnis: Führt der Computer, meidet er riskante Züge; liegt er
+    zurück, sucht er sie (abhängig von Rückstand und restlichen Kehren).
+  - Keine Anzeige der Taktik (Wunsch des Vereins).
+
+TEST V3.3 (automatische Kehren neue gegen bisherige KI, gleiche Stärke)
+  Stärke    Kehren   Stockpunkte neu : alt   Anteil neu
+  Profi       43          41 : 22            65 %
+  Meister     20          15 : 10            60 %
+  Verein      24          26 : 15            63 %
+  Zum Vergleich Profi ohne Vorausdenken: 40 Kehren, 34 : 26 (57 %).
+  Gefundener und behobener Fehler: Nach dem Vorausdenken wurden die
+  vorsichtig bewerteten Züge mit nicht vorausgedachten verglichen (neue KI
+  verlor dadurch 2 : 13); jetzt wird nur unter den vorausgedachten gewählt.
+  Rechenzeit je Zug (PC): Schnitt 0,16 s, höchstens 0,32 s; im Spiel in
+  Häppchen gerechnet, Bild ruckelt nicht. Am Handy etwa 3- bis 5-mal länger.
+  OK  Spiel gegen den Meister im Browser ohne Fehler
+  Nicht geprüft: Rechenzeit auf einem echten Handy.

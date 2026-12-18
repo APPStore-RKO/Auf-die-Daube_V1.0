@@ -1,4 +1,4 @@
-# Auf die Daube FUN PRO V3.2
+# Auf die Daube FUN PRO V3.3
 RKO Software | Realistic Edition | 27.11.2026
 
 ## Lokal starten
@@ -21,3 +21,6 @@ Neue Hallenfotos am PC (Ordner `halle_pc/`, nur am PC geladen), ruhige Kamerafah
 
 ## Neu in V3.2
 Wappeln (Schuss mit Drall im Bogen), Treffer nach Shore-Härte der Platten, keine Markierungspunkte mehr, am PC Ansicht vom Abschuss wie der Schütze sieht. Online nur mit V3.2. Details in PRUEFBERICHT.txt.
+
+## Neu in V3.3
+Taktik-KI: Der Computer spielt ab Stärke Verein mit Vorlage, Hinterleger, Daube verschieben und denkt den Gegenzug mit; führt er, spielt er sicher. Online verträglich mit V3.2. Details in PRUEFBERICHT.txt.
